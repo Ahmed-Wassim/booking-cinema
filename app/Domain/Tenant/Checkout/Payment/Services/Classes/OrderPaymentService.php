@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenant\Checkout\Payment\Services\Classes;
 
-use App\Domain\Shared\Payments\Manager\PaymentManager;
+use App\Domain\Shared\Payments\Exceptions\PaymentNotConfiguredException;
+use App\Domain\Shared\Payments\WassimoClientFactory;
+use App\Domain\Shared\Payments\WassimoPaymentClient;
 use App\Domain\Tenant\Checkout\Payment\Repositories\Interfaces\IPaymentRepository;
 use App\Domain\Tenant\Checkout\Payment\Services\Interfaces\IOrderPaymentService;
 use App\Domain\Tenant\Home\Booking\Enums\BookingStatus;
@@ -17,118 +19,178 @@ class OrderPaymentService implements IOrderPaymentService
     public function __construct(
         protected IBookingService $bookingService,
         protected IPaymentRepository $paymentRepository,
-        protected PaymentManager $paymentManager
+        protected WassimoClientFactory $clientFactory,
     ) {}
 
     public function initiatePayment(array $data): array
     {
         $booking = $this->getAndValidateBooking($data['booking_id']);
 
-        $cartId = (string) Str::uuid();
-        $payment = $this->createPendingPayment($booking, $cartId);
+        $account = $this->clientFactory->currentTenantAccount();
+        if (! $account || ! $account->isActive()) {
+            throw new PaymentNotConfiguredException('Online payment is not configured for this cinema yet.');
+        }
 
-        $gatewayResponse = $this->paymentManager->initiate(
-            $this->buildGatewayPayload($booking, $cartId)
-        );
+        $existing = $this->paymentRepository->first(['booking_id' => $booking->id, 'status' => 'pending']);
+        if ($existing && $existing->wassimo_payment_id && $existing->created_at && strtotime((string) $existing->created_at) > time() - 120) {
+            throw new \InvalidArgumentException('A payment attempt is already in progress for this booking.');
+        }
+
+        $client = $this->clientFactory->forTenantAccount($account);
+        $currency = strtoupper((string) ($booking->currency ?: config('wassimo-payment.default_currency', 'AED')));
+        $method = $data['method'] ?? $account->payment_method ?? config('wassimo-payment.tenant.method');
+        $option = $client->resolveOption($currency, $method ? (string) $method : null, $account->provider_account_id);
+
+        $reference = 'booking-' . $booking->id . '-' . (string) Str::uuid();
+        $payment = $this->createPendingPayment($booking, $reference, $currency, $option);
+
+        $createdId = null;
+        try {
+            $created = $client->createPayment([
+                'reference' => $reference,
+                'amount_minor' => WassimoPaymentClient::toMinorUnits((string) $booking->total_price, $currency),
+                'currency' => $currency,
+                'provider_account_id' => $option['provider_account_id'],
+                'method' => $option['method'],
+                'customer_details' => $this->customerDetails($booking),
+            ], $reference);
+            $createdId = $created['id'];
+
+            $this->paymentRepository->updateWhere(['wassimo_payment_id' => $created['id']], ['id' => $payment->id]);
+
+            $charge = $client->charge(
+                (string) $created['id'],
+                config('app.frontend_url') . "/booking/{$booking->id}/success"
+            );
+
+            if (! empty($charge['attempt_id'])) {
+                try {
+                    $this->paymentRepository->updateWhere(['attempt_id' => $charge['attempt_id']], ['id' => $payment->id]);
+                } catch (\Throwable $persistError) {
+                    Log::warning('Could not persist Wassimo attempt_id', ['payment_id' => $payment->id, 'error' => $persistError->getMessage()]);
+                }
+            }
+        } catch (\Throwable $e) {
+            if (! $createdId) {
+                $this->paymentRepository->updateWhere([
+                    'status' => 'failed',
+                    'payload' => ['error' => $e->getMessage()],
+                ], ['id' => $payment->id]);
+            }
+
+            throw $e;
+        }
 
         return [
-            'redirect_url' => $gatewayResponse->redirectUrl,
+            'redirect_url' => $charge['redirect_url'] ?? null,
             'payment_id' => $payment->id,
+            'reference' => $reference,
+            'status' => ($charge['redirect_url'] ?? null) ? 'pending' : 'processing',
         ];
     }
 
-    public function handleCallback(array $data): bool
+    public function handleWebhook(array $event): bool
     {
-        $this->logCallback($data);
+        $data = $event['data'] ?? [];
+        $reference = $data['reference'] ?? null;
+        $wassimoId = $data['payment_id'] ?? null;
 
-        $cartId = $data['cart_id'] ?? null;
-        if (! $cartId) {
-            return false;
-        }
+        $payment = $reference
+            ? $this->paymentRepository->first(['reference' => $reference])
+            : ($wassimoId ? $this->paymentRepository->first(['wassimo_payment_id' => $wassimoId]) : null);
 
-        $payment = $this->findPaymentByCartId($cartId);
         if (! $payment) {
+            Log::warning('Wassimo webhook for unknown payment reference', ['reference' => $reference, 'payment_id' => $wassimoId]);
+
             return false;
         }
 
-        $response = $this->paymentManager->handleCallback($data);
-        $isSuccess = $response->isSuccessful;
+        $expectedMinor = WassimoPaymentClient::toMinorUnits((string) $payment->amount, (string) $payment->currency);
+        $eventMinor = is_numeric($data['amount_minor'] ?? null) ? (int) $data['amount_minor'] : null;
+        if ($eventMinor !== $expectedMinor || strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $payment->currency)) {
+            Log::error('Wassimo webhook amount/currency mismatch', ['payment_id' => $payment->id, 'expected_minor' => $expectedMinor]);
 
-        $this->updatePaymentStatus($payment, $data, $cartId, $isSuccess);
-
-        if ($isSuccess) {
-            $this->processSuccessfulBooking($payment->booking_id);
+            return false;
         }
 
-        return $isSuccess;
+        if (($event['event_type'] ?? null) === 'payment.succeeded') {
+            if ($payment->status !== 'success') {
+                $this->paymentRepository->updateWhere([
+                    'status' => 'success',
+                    'transaction_ref' => $wassimoId,
+                    'payload' => $event,
+                ], ['id' => $payment->id]);
+            }
+
+            try {
+                $booking = $this->bookingService->findBooking((int) $payment->booking_id);
+                if ($booking->status === BookingStatus::PAID) {
+                    return true;
+                }
+                $this->bookingService->confirmBookingPayment((int) $payment->booking_id);
+            } catch (\Throwable $e) {
+                Log::error('Wassimo payment succeeded but booking fulfilment failed', ['booking_id' => $payment->booking_id, 'error' => $e->getMessage()]);
+
+                return false;
+            }
+
+            return true;
+        }
+
+        if (($event['event_type'] ?? null) === 'payment.failed') {
+            if ($payment->status !== 'success') {
+                $this->paymentRepository->updateWhere([
+                    'status' => 'failed',
+                    'transaction_ref' => $wassimoId,
+                    'payload' => $event,
+                ], ['id' => $payment->id]);
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     protected function getAndValidateBooking(int|string $bookingId)
     {
         $booking = $this->bookingService->findBooking((int) $bookingId);
-
         if ($booking->status === BookingStatus::PAID) {
             throw new \InvalidArgumentException('Booking is already paid.');
+        }
+        if ($booking->status === BookingStatus::CANCELLED) {
+            throw new \InvalidArgumentException('Booking is cancelled.');
         }
 
         return $booking;
     }
 
-    protected function createPendingPayment($booking, string $cartId)
+    protected function createPendingPayment($booking, string $reference, string $currency, array $option)
     {
         return $this->paymentRepository->create([
             'booking_id' => $booking->id,
             'amount' => (float) $booking->total_price,
-            'currency' => $booking->currency ?? config('paytabs.currency', 'AED'),
+            'currency' => $currency,
             'status' => 'pending',
-            'gateway' => 'paytabs',
-            'transaction_ref' => $cartId,
+            'gateway' => 'wassimo',
+            'reference' => $reference,
+            'provider_account_id' => $option['provider_account_id'],
+            'method' => $option['method'],
         ]);
     }
 
-    protected function buildGatewayPayload($booking, string $cartId): array
+    protected function customerDetails($booking): array
     {
-        return [
-            'merchant' => 'paytabs',
-            'amount' => (float) $booking->total_price,
-            'currency' => $booking->currency ?? config('paytabs.currency', 'AED'),
-            'cart_id' => $cartId,
-            'description' => "Booking #{$booking->id} for movie: {$booking->showtime->movie->title}",
-            'tenant_name' => $booking->customer?->name ?? 'Guest',
-            'tenant_email' => $booking->customer?->email ?? 'guest@example.com',
-            'callback_url' => url('/api/checkout/callback'),
-            'return_url' => config('app.frontend_url') . "/booking/{$booking->id}/success",
+        $customer = $booking->customer ?? null;
+        $details = [
+            'name' => $customer?->name ?: 'Guest',
+            'email' => $customer?->email ?: 'guest@example.com',
         ];
-    }
-
-    protected function logCallback(array $data): void
-    {
-        try {
-            Log::info('Tenant order payment callback received', $data);
-        } catch (\Throwable $e) {
-            // Ignore logging errors
+        $phone = trim(trim((string) ($customer?->phone_country_code ?? '')) . trim((string) ($customer?->phone ?? '')));
+        if ($phone !== '') {
+            $details['phone'] = str_starts_with($phone, '+') ? $phone : '+' . ltrim($phone, '+');
         }
-    }
 
-    protected function findPaymentByCartId(string $cartId)
-    {
-        return $this->paymentRepository->first(['transaction_ref' => $cartId]);
-    }
-
-    protected function updatePaymentStatus($payment, array $data, string $cartId, bool $isSuccess): void
-    {
-        $newStatus = $isSuccess ? 'success' : 'failed';
-        $tranRef = $data['tran_ref'] ?? $cartId;
-
-        $this->paymentRepository->updateWhere([
-            'status' => $newStatus,
-            'transaction_ref' => $tranRef,
-            'payload' => $data,
-        ], ['id' => $payment->id]);
-    }
-
-    protected function processSuccessfulBooking(int|string $bookingId): void
-    {
-        $this->bookingService->confirmBookingPayment((int) $bookingId);
+        return $details;
     }
 }

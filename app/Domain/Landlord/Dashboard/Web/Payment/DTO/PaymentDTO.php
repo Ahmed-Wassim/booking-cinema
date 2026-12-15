@@ -26,7 +26,7 @@ class PaymentDTO extends DataTransferObject
             'registrationId' => isset($data['registration_id']) ? (int) $data['registration_id'] : null,
             'planId'         => isset($data['plan_id']) ? (int) $data['plan_id'] : null,
             'amount'       => isset($data['amount']) ? (float) $data['amount'] : null,
-            'currency'     => $data['currency'] ?? config('paytabs.currency', 'AED'),
+            'currency'     => $data['currency'] ?? config('wassimo-payment.default_currency', 'AED'),
             'tenantName'   => $data['tenant_name'] ?? null,
             'tenantEmail'  => $data['tenant_email'] ?? null,
             'returnUrl'   => $data['return_url'] ?? null,

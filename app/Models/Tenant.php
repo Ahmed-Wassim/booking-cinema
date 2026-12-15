@@ -24,8 +24,8 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         return $this->hasMany(Subscription::class);
     }
 
-    public function payments()
+    public function wassimoAccount()
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasOne(TenantWassimoAccount::class);
     }
 }

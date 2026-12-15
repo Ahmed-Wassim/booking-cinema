@@ -20,6 +20,11 @@ class Payment extends Model
         'status',
         'gateway',
         'transaction_ref',
+        'reference',
+        'wassimo_payment_id',
+        'provider_account_id',
+        'attempt_id',
+        'method',
         'payload',
     ];
 
@@ -36,7 +41,7 @@ class Payment extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['status', 'gateway', 'transaction_ref'])
+            ->logOnly(['status', 'gateway', 'transaction_ref', 'reference', 'wassimo_payment_id'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
     }

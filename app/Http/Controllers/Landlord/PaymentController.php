@@ -6,25 +6,29 @@ use App\Domain\Landlord\Dashboard\Web\Payment\DTO\PaymentDTO;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository;
 use App\Domain\Landlord\Dashboard\Web\Payment\Services\Interfaces\IPaymentService;
 use App\Domain\Landlord\Dashboard\Web\Plan\Services\Interfaces\IPlanService;
+use App\Domain\Shared\Payments\WassimoClientFactory;
+use App\Domain\Shared\Payments\WassimoWebhookVerifier;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\WassimoWebhookEvent;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
-    public function __construct(protected IPlanService $planService, protected IPaymentService $paymentService, protected IRegistrationRequestRepository $registrationRequestRepository,
+    public function __construct(
+        protected IPlanService $planService,
+        protected IPaymentService $paymentService,
+        protected IRegistrationRequestRepository $registrationRequestRepository,
+        protected WassimoClientFactory $clientFactory,
+        protected WassimoWebhookVerifier $verifier,
     ) {}
 
-    /**
-     * Show the plan selection page.
-     * The registration_id is stored in session by the registration flow.
-     */
     public function plans(Request $request)
     {
         $plans = $this->planService->listAllPlans();
         $registrationId = $request->session()->get('pending_registration_id');
 
-        // If no pending registration in session, redirect to registration
         if (! $registrationId) {
             return redirect()->route('register')
                 ->with('error', 'Please complete your registration first.');
@@ -33,10 +37,6 @@ class PaymentController extends Controller
         return view('payment.plans', compact('plans'));
     }
 
-    /**
-     * POST /pay/{plan}
-     * Initiate the PayTabs payment session.
-     */
     public function pay(Request $request, Plan $plan)
     {
         $registrationId = $request->session()->get('pending_registration_id');
@@ -56,14 +56,17 @@ class PaymentController extends Controller
                     'tenant_email' => $registrationRequest->email,
                     'plan_id' => $plan->id,
                     'amount' => $plan->price,
-                    'currency' => $plan->currency ?? config('paytabs.currency', 'EGP'),
+                    'currency' => $plan->currency ?? config('wassimo-payment.default_currency', 'AED'),
                     'return_url' => route('landlord.payment.success'),
-                    'callback_url' => route('landlord.payment.callback'),
                 ])
             );
 
-            // Store payment_id in session for tracking
             $request->session()->put('current_payment_id', $result['payment_id']);
+
+            if (! $result['redirect_url']) {
+                return redirect()->route('landlord.payment.plans')
+                    ->with('error', 'Payment is being processed. Please check again in a moment.');
+            }
 
             return redirect()->away($result['redirect_url']);
         } catch (\Exception $e) {
@@ -72,30 +75,76 @@ class PaymentController extends Controller
         }
     }
 
-    /**
-     * PayTabs server-to-server callback (no CSRF, no auth).
-     */
-    public function callback(Request $request)
+    public function webhook(Request $request)
     {
-        $success = $this->paymentService->handleCallback($request->all());
+        $secret = $this->clientFactory->platformWebhookSecret();
 
-        // PayTabs expects a 200 response
-        return response()->json(['status' => $success ? 'ok' : 'failed'], 200);
+        if ($secret === '') {
+            return response()->json(['status' => 'not_configured'], 503);
+        }
+
+        if (! $this->verifier->verify($request, $secret)) {
+            Log::warning('Wassimo webhook signature verification failed', ['event_id' => $request->header('x-wassimo-event-id')]);
+
+            return response()->json(['status' => 'invalid_signature'], 401);
+        }
+
+        $event = $this->verifier->payload($request);
+        if (! $event) {
+            return response()->json(['status' => 'invalid_payload'], 400);
+        }
+
+        $eventId = (string) $request->header('x-wassimo-event-id', $event['event_id'] ?? '');
+
+        $record = $eventId !== '' ? WassimoWebhookEvent::query()->where('event_id', $eventId)->first() : null;
+
+        if ($record && $record->processed_at) {
+            return response()->json(['status' => 'duplicate']);
+        }
+
+        $record ??= $eventId !== '' ? WassimoWebhookEvent::query()->create([
+            'event_id' => $eventId,
+            'event_type' => $event['event_type'] ?? null,
+            'reference' => $event['data']['reference'] ?? null,
+            'wassimo_payment_id' => $event['data']['payment_id'] ?? null,
+            'payload' => $event,
+        ]) : null;
+
+        if (($event['event_type'] ?? null) === 'webhook.test') {
+            $record?->update(['processed_at' => now()]);
+
+            return response()->json(['status' => 'ok']);
+        }
+
+        try {
+            $applied = $this->paymentService->handleWebhook($event);
+        } catch (\Throwable $e) {
+            Log::error('Failed applying Wassimo webhook', ['event_id' => $eventId, 'error' => $e->getMessage()]);
+
+            return response()->json(['status' => 'processing_failed'], 500);
+        }
+
+        if (! $applied) {
+            return response()->json(['status' => 'processing_failed'], 500);
+        }
+
+        $record?->update(['processed_at' => now()]);
+
+        return response()->json(['status' => 'ok']);
     }
 
-    /**
-     * User is redirected here after a successful payment on PayTabs.
-     */
     public function success(Request $request)
     {
-        $request->session()->forget(['pending_tenant_id', 'pending_tenant_name', 'pending_tenant_email', 'current_payment_id']);
+        $payment = \App\Models\Payment::find($request->session()->pull('current_payment_id'));
+        $request->session()->forget(['pending_tenant_id', 'pending_tenant_name', 'pending_tenant_email']);
+
+        if (! $payment || $payment->status !== \App\Domain\Landlord\Enums\PaymentStatusEnum::PAID) {
+            return view('payment.failure', ['tenantId' => null]);
+        }
 
         return view('payment.success');
     }
 
-    /**
-     * User is redirected here after a failed / cancelled payment on PayTabs.
-     */
     public function failure(Request $request)
     {
         $tenantId = $request->session()->get('pending_tenant_id');

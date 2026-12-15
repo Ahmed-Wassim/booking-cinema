@@ -1,119 +1,182 @@
 <?php
 
-/**
- * @property mixed $paymentRepo
- * @property mixed $subscriptionRepo
- * @property DummyPaymentManager $pm
- * @property SubscriptionPaymentService $service
- */
-
 use App\Domain\Landlord\Billing\Payment\Services\SubscriptionPaymentService;
 use App\Domain\Landlord\Enums\PaymentStatusEnum;
-use App\Domain\Shared\Payments\DTOs\PaymentResponse;
-use App\Domain\Shared\Payments\Manager\PaymentManager;
+use App\Domain\Shared\Payments\WassimoClientFactory;
+use App\Domain\Shared\Payments\WassimoPaymentClient;
+use App\Models\Payment;
+use App\Models\Plan;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Http;
 
-// simple dummy implementations of the repositories used by the service
-class DummyPaymentRepository implements \App\Domain\Landlord\Repositories\Interfaces\IPaymentRepository
+class LandlordDummyPaymentRepository implements \App\Domain\Landlord\Dashboard\Web\Payment\Repositories\Interfaces\IPaymentRepository
 {
-    public $lastData;
-    public $updated;
+    public ?array $created = null;
+    public ?array $updated = null;
+    public ?Payment $existing = null;
 
-    public function findByToken(string $token): ?\App\Models\Payment
+    public function findByToken(string $token): ?Payment
     {
-        $p = new \App\Models\Payment();
-        $p->id = 123;
-        return $p;
+        return $this->existing;
     }
-    public function findByRef(string $ref): ?\App\Models\Payment
+
+    public function findByRef(string $ref): ?Payment
     {
-        $p = new \App\Models\Payment();
-        $p->id = 123;
-        return $p;
+        return $this->existing;
     }
+
+    public function findByWassimoId(string $wassimoId): ?Payment
+    {
+        return $this->existing;
+    }
+
     public function getByTenant(string $tenantId)
     {
         return null;
     }
-    public function updateStatus(int $id, string $status, array $extra = []): \Illuminate\Database\Eloquent\Model
+
+    public function updateStatus(int $id, string $status, array $extra = []): Model
     {
         $this->updated = compact('id', 'status', 'extra');
-        $p = new \App\Models\Payment();
-        $p->id = $id;
-        return $p;
+
+        return new Payment();
     }
-    public function create(array $data): \App\Models\Payment
+
+    public function create(array $data): Payment
     {
-        $this->lastData = $data;
-        $p = new \App\Models\Payment($data);
-        $p->id = 123;
-        return $p;
+        $this->created = $data;
+        $payment = new Payment($data);
+        $payment->id = 123;
+
+        return $payment;
+    }
+
+    public function updateWhere(array $data, array $conditions = [])
+    {
+        $this->updated = ['data' => $data, 'conditions' => $conditions];
+    }
+
+    public function first(array $conditions = [], array $relations = [], array $select = ['*'], array $orConditions = [], array $groupBy = [])
+    {
+        return null;
     }
 }
 
-class DummySubscriptionRepository implements \App\Domain\Landlord\Repositories\Interfaces\ISubscriptionRepository
+class LandlordDummyPlanRepository implements \App\Domain\Landlord\Dashboard\Web\Plan\Repositories\Interfaces\IPlanRepository
 {
-    public function findPendingByTenantAndPlan(string $tenantId, int $planId): ?\Illuminate\Database\Eloquent\Model
+    public function findOrFail(int $id)
+    {
+        $plan = new Plan();
+        $plan->forceFill(['id' => $id, 'name' => 'Basic', 'price' => '77.70', 'currency' => 'EGP']);
+
+        return $plan;
+    }
+}
+
+class LandlordDummySubscriptionRepository implements \App\Domain\Landlord\Dashboard\Web\Subscription\Repositories\Interfaces\ISubscriptionRepository
+{
+    public function findPendingByTenantAndPlan(string $tenantId, int $planId): ?Model
     {
         return null;
     }
 
-    public function activate(int $id, ?int $paymentId = null): \Illuminate\Database\Eloquent\Model
+    public function activate(int $id, ?int $paymentId = null): Model
     {
-        return (object) [];
+        return new class extends Model {};
     }
 }
 
-// a tiny concrete subclass used for tests
-class DummyPaymentManager extends PaymentManager
+class LandlordDummyRegistrationRepository implements \App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository
 {
-    public bool $initiated = false;
-    public bool $handled = false;
-
-    public function __construct()
+    public function updateWhere(array $data, array $conditions = [])
     {
-        // bypass parent constructor
-    }
-
-    public function initiate(\App\Domain\Shared\Payments\DTOs\PaymentRequest $req): PaymentResponse {
-        $this->initiated = true;
-        return PaymentResponse::success(['redirectUrl' => 'https://foo.bar']);
-    }
-
-    public function handleCallback(array $payload): PaymentResponse {
-        $this->handled = true;
-        return PaymentResponse::success();
     }
 }
 
+class LandlordDummyClientFactory extends WassimoClientFactory
+{
+    public function forPlatform(): WassimoPaymentClient
+    {
+        return new WassimoPaymentClient('http://wassimo.test', 'wpk_test_token');
+    }
+}
 
-it('starts payment and returns redirect data', function () {
-    $paymentRepo = new DummyPaymentRepository();
-    $subscriptionRepo = new DummySubscriptionRepository();
-    $pm = new DummyPaymentManager();
-    $service = new SubscriptionPaymentService($paymentRepo, $subscriptionRepo, $pm);
+function landlordFakeHttp(): void
+{
+    Http::fake([
+        'wassimo.test/v1/options*' => Http::response([
+            'options' => [[
+                'provider_account_id' => '11111111-1111-4111-8111-111111111111',
+                'gateway' => 'paytabs',
+                'methods' => ['creditcard'],
+                'currencies' => ['EGP'],
+            ]],
+        ]),
+        'wassimo.test/v1/payments/*/charge' => Http::response([
+            'attempt_id' => '33333333-3333-4333-8333-333333333333',
+            'redirect_url' => 'https://paytabs.example/checkout',
+        ], 201),
+        'wassimo.test/v1/payments' => Http::response([
+            'id' => '22222222-2222-4222-8222-222222222222',
+            'status' => 'created',
+        ], 201),
+    ]);
+}
 
-    $result = $service->initiatePayment([
-        'plan' => (object) ['id' => 5, 'name' => 'Basic', 'price' => 77.7],
+function landlordMakeService(LandlordDummyPaymentRepository $repo): SubscriptionPaymentService
+{
+    return new SubscriptionPaymentService(
+        $repo,
+        new LandlordDummyPlanRepository(),
+        new LandlordDummySubscriptionRepository(),
+        new LandlordDummyRegistrationRepository(),
+        new LandlordDummyClientFactory(),
+    );
+}
+
+it('starts a wassimo subscription payment and returns redirect data', function () {
+    landlordFakeHttp();
+    $repo = new LandlordDummyPaymentRepository();
+
+    $result = landlordMakeService($repo)->initiatePayment([
+        'plan' => (object) ['id' => 5],
         'tenantName' => 'Bob',
-        'tenantEmail' => 'bob@test',
-        'amount' => 77.7,
-        'currency' => 'AED',
+        'tenantEmail' => 'bob@test.example',
+        'amount' => '77.70',
+        'currency' => 'EGP',
     ]);
 
-    expect($result['redirect_url'])->toBe('https://foo.bar')
-        ->and($result['payment_id'])->toBe(123);
-    expect($pm->initiated)->toBeTrue();
-    expect($paymentRepo->lastData['status'])->toBe(PaymentStatusEnum::PENDING->value);
+    expect($result['redirect_url'])->toBe('https://paytabs.example/checkout')
+        ->and($result['payment_id'])->toBe(123)
+        ->and($repo->created['status'])->toBe(PaymentStatusEnum::PENDING->value)
+        ->and($repo->created['reference'])->toBe($repo->created['payment_token'])
+        ->and($repo->created['reference'])->toStartWith('subscription-5-');
 });
 
-it('handles callback and updates status', function () {
-    $paymentRepo = new DummyPaymentRepository();
-    $subscriptionRepo = new DummySubscriptionRepository();
-    $pm = new DummyPaymentManager();
-    $service = new SubscriptionPaymentService($paymentRepo, $subscriptionRepo, $pm);
+it('marks the payment paid on a succeeded webhook', function () {
+    $repo = new LandlordDummyPaymentRepository();
+    $payment = new Payment();
+    $payment->forceFill([
+        'id' => 123,
+        'amount' => '77.70',
+        'currency' => 'EGP',
+        'payment_token' => 'subscription-5-ref',
+        'status' => 'pending',
+    ]);
+    $repo->existing = $payment;
 
-    $success = $service->handleCallback(['payment_result' => ['response_status' => 'A'], 'cart_id' => 'abc']);
-    expect($success)->toBeTrue();
-    expect($pm->handled)->toBeTrue();
-    expect($paymentRepo->updated['status'])->toBe(PaymentStatusEnum::PAID->value);
+    $applied = landlordMakeService($repo)->handleWebhook([
+        'event_type' => 'payment.succeeded',
+        'data' => [
+            'reference' => 'subscription-5-ref',
+            'payment_id' => '22222222-2222-4222-8222-222222222222',
+            'amount_minor' => 7770,
+            'currency' => 'EGP',
+            'status' => 'succeeded',
+        ],
+    ]);
+
+    expect($applied)->toBeTrue()
+        ->and($repo->updated['status'])->toBe(PaymentStatusEnum::PAID->value)
+        ->and($repo->updated['extra']['transaction_ref'])->toBe('22222222-2222-4222-8222-222222222222');
 });

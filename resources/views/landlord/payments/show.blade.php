@@ -33,7 +33,7 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Tenant</span>
-                            <span>{{ $payment->tenant->id ?? $payment->tenant_id ?? 'N/A' }}</span>
+                            <span>{{ $payment->subscription?->tenant_id ?? $payment->registrationRequest?->company_name ?? 'N/A' }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Plan</span>
@@ -44,12 +44,16 @@
                             <span>{{ $payment->created_at->format('M d, Y H:i:s') }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
-                            <span class="text-muted">Cart ID / Token</span>
-                            <span class="text-break ms-3">{{ $payment->payment_token }}</span>
+                            <span class="text-muted">Reference</span>
+                            <span class="text-break ms-3">{{ $payment->reference ?? $payment->payment_token }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between px-0">
+                            <span class="text-muted">Wassimo Payment ID</span>
+                            <span class="text-muted text-break ms-3">{{ $payment->wassimo_payment_id ?? 'N/A' }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0 border-0">
-                            <span class="text-muted">Transaction Ref</span>
-                            <span class="text-muted text-break ms-3">{{ $payment->transaction_ref ?? 'N/A' }}</span>
+                            <span class="text-muted">Method</span>
+                            <span class="text-muted text-break ms-3">{{ $payment->method ?? 'N/A' }}</span>
                         </li>
                     </ul>
 
@@ -63,7 +67,7 @@
         <div class="col-md-7">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-white py-3">
-                    <h5 class="mb-0">PayTabs Response Data</h5>
+                    <h5 class="mb-0">Wassimo Webhook Data</h5>
                 </div>
                 <div class="card-body bg-light">
                     @if($payment->callback_data)
@@ -71,7 +75,7 @@
                     @else
                         <div class="text-center py-5">
                             <i class="bi bi-info-circle text-muted fs-1 d-block mb-3"></i>
-                            <p class="text-muted mb-0">No callback data available for this transaction yet.</p>
+                            <p class="text-muted mb-0">No webhook data available for this transaction yet.</p>
                             <small class="text-muted">(This typically means the payment is still pending or the callback was not received)</small>
                         </div>
                     @endif

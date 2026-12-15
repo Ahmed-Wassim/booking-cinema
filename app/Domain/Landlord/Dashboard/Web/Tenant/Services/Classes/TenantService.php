@@ -18,7 +18,7 @@ class TenantService implements ITenantService
 
     public function listAllTenants()
     {
-        return $this->tenantRepository->retrieve(relations: ['domains', 'subscriptions.plan']);
+        return $this->tenantRepository->retrieve(relations: ['domains', 'subscriptions.plan', 'wassimoAccount']);
     }
 
     public function storeTenant(array $data)

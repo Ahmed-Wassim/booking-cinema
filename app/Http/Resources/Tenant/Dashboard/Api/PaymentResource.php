@@ -24,6 +24,11 @@ class PaymentResource extends JsonResource
             'status' => $this->status,
             'gateway' => $this->gateway,
             'transaction_ref' => $this->transaction_ref,
+            'reference' => $this->reference,
+            'wassimo_payment_id' => $this->wassimo_payment_id,
+            'provider_account_id' => $this->provider_account_id,
+            'attempt_id' => $this->attempt_id,
+            'method' => $this->method,
             'payload' => $this->payload,
             'booking' => $this->whenLoaded('booking', function (): array {
                 return [
