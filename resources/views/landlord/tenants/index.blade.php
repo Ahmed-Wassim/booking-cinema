@@ -41,6 +41,7 @@
                             <th>{{ __('landlord.Tenant ID') }}</th>
                             <th>{{ __('landlord.Domain') }}</th>
                             <th>{{ __('landlord.Subscription Plan') }}</th>
+                            <th>Payments</th>
                             <th class="text-end">{{ __('landlord.Actions') }}</th>
                         </tr>
                     </thead>
@@ -61,7 +62,19 @@
                                         <span class="badge bg-danger">{{ __('landlord.None') }}</span>
                                     @endif
                                 </td>
+                                <td>
+                                    @if($tenant->wassimoAccount?->isActive())
+                                        <span class="badge bg-success">Wassimo active</span>
+                                    @else
+                                        <span class="badge bg-secondary">Wassimo off</span>
+                                    @endif
+                                </td>
                                 <td class="text-end">
+                                    @can('update', $tenant)
+                                    <a href="{{ route('landlord.tenants.wassimo-account.edit', $tenant->id) }}" class="btn btn-sm btn-outline-primary" title="Wassimo payments">
+                                        <i class="bi bi-wallet2"></i>
+                                    </a>
+                                    @endcan
 
                                     @can('update', $tenant)
                                     <a href="{{ route('landlord.tenants.edit', $tenant->id) }}" class="btn btn-sm btn-warning">
@@ -84,7 +97,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted">
+                                <td colspan="6" class="text-center text-muted">
                                     {{ __('landlord.No tenants found.') }}
                                 </td>
                             </tr>

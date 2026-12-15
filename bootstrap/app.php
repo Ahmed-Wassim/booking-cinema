@@ -33,8 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $middleware->validateCsrfTokens(except: [
-            'landlord/payment/callback',
-            '/payment/callback',
+            'landlord/payment/webhook',
         ]);
 
         $middleware->api(prepend: [

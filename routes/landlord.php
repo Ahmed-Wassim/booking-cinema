@@ -12,14 +12,13 @@ use App\Http\Controllers\Landlord\Dashboard\SupplierController;
 use App\Http\Controllers\Landlord\Dashboard\TenantController;
 use App\Http\Controllers\Landlord\Dashboard\UserController;
 use App\Http\Controllers\Landlord\Home\LandingRegisterController;
+use App\Http\Controllers\Landlord\Dashboard\TenantWassimoAccountController;
 use App\Http\Controllers\Landlord\LocaleController;
 use App\Http\Controllers\Landlord\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
-    // Language Switcher
     Route::get('lang/{locale}', [LocaleController::class, 'switchLang'])->name('lang.switch');
-    // Central registration is handled in web.php
     Route::get('/register', [LandingRegisterController::class, 'create'])
         ->middleware('guest')
         ->name('register');
@@ -63,6 +62,8 @@ Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
 
     Route::resource('users', UserController::class)->middleware('auth:web');
     Route::resource('tenants', TenantController::class)->middleware('auth:web');
+    Route::get('tenants/{tenant}/wassimo-account', [TenantWassimoAccountController::class, 'edit'])->middleware('auth:web')->name('tenants.wassimo-account.edit');
+    Route::put('tenants/{tenant}/wassimo-account', [TenantWassimoAccountController::class, 'update'])->middleware('auth:web')->name('tenants.wassimo-account.update');
     Route::resource('plans', PlanController::class)->middleware('auth:web');
     Route::resource('payments', AdminPaymentController::class)->only(['index', 'show'])->middleware('auth:web');
     Route::get('suppliers', [SupplierController::class, 'index'])->middleware('auth:web')->name('suppliers.index');
@@ -77,12 +78,10 @@ Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
         ->middleware('auth:web')
         ->name('registration-requests.reject');
 
-    // Payment flow
     Route::get('/payment/plans', [PaymentController::class, 'plans'])->name('payment.plans');
     Route::post('/payment/pay/{plan}', [PaymentController::class, 'pay'])->name('payment.pay');
     Route::get('/payment/success', [PaymentController::class, 'success'])->name('payment.success');
     Route::get('/payment/failure', [PaymentController::class, 'failure'])->name('payment.failure');
 
-    // Payment callback (no CSRF handling needed if configured in VerifyCsrfToken)
-    Route::post('/payment/callback', [PaymentController::class, 'callback'])->name('payment.callback');
+    Route::post('/payment/webhook', [PaymentController::class, 'webhook'])->name('payment.webhook');
 });

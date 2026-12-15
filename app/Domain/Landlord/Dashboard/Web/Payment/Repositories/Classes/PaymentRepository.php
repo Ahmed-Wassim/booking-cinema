@@ -20,9 +20,22 @@ class PaymentRepository extends AbstractRepository implements IPaymentRepository
         return $this->model->where('transaction_ref', $ref)->first();
     }
 
+    public function findByWassimoId(string $wassimoId): ?Payment
+    {
+        return $this->model->where('wassimo_payment_id', $wassimoId)->first();
+    }
+
+    public function findByReference(string $reference): ?Payment
+    {
+        return $this->model->where('reference', $reference)->first();
+    }
+
     public function getByTenant(string $tenantId)
     {
-        return $this->model->where('tenant_id', $tenantId)->orderBy('created_at', 'desc')->get();
+        return $this->model
+            ->whereHas('subscription', fn ($q) => $q->where('tenant_id', $tenantId))
+            ->orderBy('created_at', 'desc')
+            ->get();
     }
 
     public function updateStatus(int $id, string $status, array $extra = []): Model

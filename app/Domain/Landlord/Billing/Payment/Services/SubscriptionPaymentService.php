@@ -10,18 +10,12 @@ use App\Domain\Landlord\Dashboard\Web\Plan\Repositories\Interfaces\IPlanReposito
 use App\Domain\Landlord\Dashboard\Web\Subscription\Repositories\Interfaces\ISubscriptionRepository;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository;
 use App\Domain\Landlord\Dashboard\Web\Payment\Services\Interfaces\IPaymentService;
-use App\Domain\Shared\Payments\Manager\PaymentManager;
+use App\Domain\Shared\Payments\WassimoClientFactory;
+use App\Domain\Shared\Payments\WassimoPaymentClient;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 
-/**
- * Subscription Payment Service
- *
- * Handles subscription payment initiation and callback processing.
- * This service delegates gateway-specific operations to the shared PaymentManager
- * while maintaining the existing IPaymentService contract for backward compatibility.
- */
 class SubscriptionPaymentService implements IPaymentService
 {
     public function __construct(
@@ -29,80 +23,122 @@ class SubscriptionPaymentService implements IPaymentService
         protected IPlanRepository $planRepository,
         protected ISubscriptionRepository $subscriptionRepository,
         protected IRegistrationRequestRepository $registrationRequestRepository,
-        protected PaymentManager $paymentManager
+        protected WassimoClientFactory $clientFactory,
     ) {}
 
-    /**
-     * Initiate a subscription payment.
-     *
-     * Flow:
-     * 1. Prepare and validate input data (plan, tenant details, cart ID).
-     * 2. Update registration request with selected plan if applicable.
-     * 3. Create a pending payment record in the database.
-     * 4. Prepare return and callback URLs.
-     * 5. Initiate payment with the gateway via PaymentManager.
-     * 6. Return redirect URL and payment ID for client redirection.
-     *
-     * @param  array  $data  Payment initiation data
-     * @return array Contains 'redirect_url' and 'payment_id'
-     *
-     * @throws \InvalidArgumentException If required data is missing
-     */
     public function initiatePayment(array $data): array
     {
         $this->validateInitiateData($data);
 
         $plan = $this->resolvePlan($data);
         $tenantDetails = $this->prepareTenantDetails($data);
-        $cartId = $data['cartId'] ?? (string) Str::uuid();
+        $reference = 'subscription-' . $plan->id . '-' . (string) Str::uuid();
+
+        if (! empty($data['registrationId'])) {
+            $existing = $this->paymentRepository->first(['registration_request_id' => $data['registrationId'], 'status' => 'pending']);
+            if ($existing && $existing->wassimo_payment_id && $existing->created_at && strtotime((string) $existing->created_at) > time() - 120) {
+                throw new \InvalidArgumentException('A payment attempt is already in progress.');
+            }
+        }
 
         $this->updateRegistrationRequest($data, $plan);
+        $payment = $this->createPendingPayment($data, $plan, $reference);
 
-        $payment = $this->createPendingPayment($data, $plan, $cartId);
+        $createdId = null;
+        try {
+            $client = $this->clientFactory->forPlatform();
+            $currency = strtoupper((string) $payment->currency);
+            $method = $data['method'] ?? config('wassimo-payment.platform.method');
+            $option = $client->resolveOption($currency, $method ? (string) $method : null);
 
-        $urls = $this->prepareUrls($data);
+            $this->paymentRepository->updateWhere([
+                'provider_account_id' => $option['provider_account_id'],
+                'method' => $option['method'],
+            ], ['id' => $payment->id]);
+            $created = $client->createPayment([
+                'reference' => $reference,
+                'amount_minor' => WassimoPaymentClient::toMinorUnits((string) $payment->amount, $currency),
+                'currency' => $currency,
+                'provider_account_id' => $option['provider_account_id'],
+                'method' => $option['method'],
+                'customer_details' => [
+                    'name' => $tenantDetails['name'],
+                    'email' => $tenantDetails['email'],
+                ],
+            ], $reference);
+            $createdId = $created['id'];
 
-        $gatewayResponse = $this->initiateGatewayPayment($payment, $plan, $tenantDetails, $urls);
+            $this->paymentRepository->updateStatus($payment->id, PaymentStatusEnum::PENDING->value, [
+                'wassimo_payment_id' => $created['id'],
+            ]);
+
+            $charge = $client->charge(
+                (string) $created['id'],
+                $data['returnUrl'] ?? $this->getRouteSafely('landlord.payment.success')
+            );
+
+            if (! empty($charge['attempt_id'])) {
+                try {
+                    $this->paymentRepository->updateStatus($payment->id, PaymentStatusEnum::PENDING->value, [
+                        'attempt_id' => $charge['attempt_id'],
+                    ]);
+                } catch (\Throwable $persistError) {
+                    Log::warning('Could not persist Wassimo attempt_id', ['payment_id' => $payment->id, 'error' => $persistError->getMessage()]);
+                }
+            }
+        } catch (\Throwable $e) {
+            if (! $createdId) {
+                $this->paymentRepository->updateStatus($payment->id, PaymentStatusEnum::FAILED->value, [
+                    'callback_data' => ['error' => $e->getMessage()],
+                ]);
+            }
+
+            throw $e;
+        }
 
         return [
-            'redirect_url' => $gatewayResponse->redirectUrl,
+            'redirect_url' => $charge['redirect_url'] ?? null,
             'payment_id' => $payment->id,
+            'reference' => $reference,
         ];
     }
 
-    /**
-     * Handle payment callback from the gateway.
-     *
-     * Flow:
-     * 1. Log callback data for debugging.
-     * 2. Identify the payment using cart ID or transaction reference.
-     * 3. Process callback with PaymentManager to verify authenticity.
-     * 4. Update payment status based on success/failure.
-     * 5. Return success status.
-     *
-     * @param  array  $data  Callback data from payment gateway
-     * @return bool True if payment was successful, false otherwise
-     */
-    public function handleCallback(array $data): bool
+    public function handleWebhook(array $event): bool
     {
-        $this->logCallback($data);
-
+        $data = $event['data'] ?? [];
         $payment = $this->findPayment($data);
+
         if (! $payment) {
+            Log::warning('Wassimo webhook for unknown subscription payment', ['data' => $data]);
+
             return false;
         }
 
-        $response = $this->paymentManager->handleCallback($data);
-        $isSuccess = $response->isSuccessful;
+        $expectedMinor = WassimoPaymentClient::toMinorUnits((string) $payment->amount, (string) $payment->currency);
+        $eventMinor = is_numeric($data['amount_minor'] ?? null) ? (int) $data['amount_minor'] : null;
+        if ($eventMinor !== $expectedMinor || strtoupper((string) ($data['currency'] ?? '')) !== strtoupper((string) $payment->currency)) {
+            Log::error('Wassimo webhook amount/currency mismatch', ['payment_id' => $payment->id, 'expected_minor' => $expectedMinor]);
 
-        $this->updatePaymentStatus($payment, $isSuccess, $data);
+            return false;
+        }
 
-        return $isSuccess;
+        if (($event['event_type'] ?? null) === 'payment.succeeded') {
+            $this->updatePaymentStatus($payment, true, $data, $event);
+
+            return true;
+        }
+
+        if (($event['event_type'] ?? null) === 'payment.failed') {
+            if ($payment->status !== PaymentStatusEnum::PAID) {
+                $this->updatePaymentStatus($payment, false, $data, $event);
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
-    /**
-     * Validate required data for payment initiation.
-     */
     private function validateInitiateData(array $data): void
     {
         if (! isset($data['plan']) && ! isset($data['planId'])) {
@@ -110,9 +146,6 @@ class SubscriptionPaymentService implements IPaymentService
         }
     }
 
-    /**
-     * Resolve the plan object from data.
-     */
     private function resolvePlan(array $data): Model
     {
         if (isset($data['plan']) && is_object($data['plan']) && isset($data['plan']->id)) {
@@ -122,9 +155,6 @@ class SubscriptionPaymentService implements IPaymentService
         return $this->planRepository->findOrFail((int) $data['planId']);
     }
 
-    /**
-     * Prepare tenant details with defaults.
-     */
     private function prepareTenantDetails(array $data): array
     {
         return [
@@ -133,9 +163,6 @@ class SubscriptionPaymentService implements IPaymentService
         ];
     }
 
-    /**
-     * Update registration request with plan if registration ID is provided.
-     */
     private function updateRegistrationRequest(array $data, Model $plan): void
     {
         if (isset($data['registrationId'])) {
@@ -146,127 +173,50 @@ class SubscriptionPaymentService implements IPaymentService
         }
     }
 
-    /**
-     * Create a pending payment record.
-     */
-    private function createPendingPayment(array $data, Model $plan, string $cartId): object
+    private function createPendingPayment(array $data, Model $plan, string $reference): object
     {
         return $this->paymentRepository->create([
             'registration_request_id' => $data['registrationId'] ?? null,
             'plan_id' => $plan->id,
-            'payment_token' => $cartId,
+            'payment_token' => $reference,
+            'reference' => $reference,
             'status' => PaymentStatusEnum::PENDING->value,
             'amount' => $data['amount'] ?? $plan->price,
-            'currency' => $data['currency'] ?? config('paytabs.currency', 'AED'),
+            'currency' => $data['currency'] ?? $plan->currency ?? config('wassimo-payment.default_currency', 'AED'),
         ]);
     }
 
-    /**
-     * Prepare return and callback URLs with fallbacks.
-     */
-    private function prepareUrls(array $data): array
-    {
-        $defaultReturn = $this->getRouteSafely('landlord.payment.success');
-        $defaultCallback = $this->getRouteSafely('landlord.payment.callback');
-
-        return [
-            'return_url' => $data['returnUrl'] ?? $defaultReturn,
-            'callback_url' => $data['callbackUrl'] ?? $defaultCallback,
-        ];
-    }
-
-    /**
-     * Safely get a route URL, returning empty string if route doesn't exist.
-     */
     private function getRouteSafely(string $routeName): string
     {
         try {
             return route($routeName);
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             return '';
         }
     }
 
-    /**
-     * Initiate payment with the gateway.
-     */
-    private function initiateGatewayPayment(object $payment, Model $plan, array $tenantDetails, array $urls): object
-    {
-        return $this->paymentManager->initiate([
-            'merchant' => 'paytabs', // TODO: Make configurable
-            'amount' => $payment->amount,
-            'currency' => $payment->currency,
-            'cart_id' => $payment->payment_token,
-            'description' => "Subscription: {$plan->name}",
-            'tenant_name' => $tenantDetails['name'],
-            'tenant_email' => $tenantDetails['email'],
-            'return_url' => $urls['return_url'],
-            'callback_url' => $urls['callback_url'],
-        ]);
-    }
-
-    /**
-     * Log callback data safely.
-     */
-    private function logCallback(array $data): void
-    {
-        try {
-            Log::info('Payment callback received', $data);
-        } catch (\Throwable $e) {
-            // Ignore logging failures in tests or when facade not set up
-        }
-    }
-
-    /**
-     * Find payment by cart ID or transaction reference.
-     */
     private function findPayment(array $data): ?object
     {
-        $cartId = $data['cart_id'] ?? null;
-        $tranRef = $data['tran_ref'] ?? null;
+        $reference = $data['reference'] ?? null;
+        $wassimoId = $data['payment_id'] ?? null;
 
-        if (! $cartId && ! $tranRef) {
-            $this->logWarning('Callback missing identifiers');
-
-            return null;
+        if ($reference) {
+            $payment = $this->paymentRepository->findByToken($reference);
+            if ($payment) {
+                return $payment;
+            }
         }
 
-        $payment = $cartId
-            ? $this->paymentRepository->findByToken($cartId)
-            : $this->paymentRepository->findByRef($tranRef);
-
-        if (! $payment) {
-            $this->logWarning('No matching payment found', compact('cartId', 'tranRef'));
-
-            return null;
-        }
-
-        return $payment;
+        return $wassimoId ? $this->paymentRepository->findByWassimoId($wassimoId) : null;
     }
 
-    /**
-     * Update payment status after callback processing.
-     */
-    private function updatePaymentStatus(object $payment, bool $isSuccess, array $data): void
+    private function updatePaymentStatus(object $payment, bool $isSuccess, array $data, array $event): void
     {
         $newStatus = $isSuccess ? PaymentStatusEnum::PAID->value : PaymentStatusEnum::FAILED->value;
-        $tranRef = $data['tran_ref'] ?? null;
 
         $this->paymentRepository->updateStatus($payment->id, $newStatus, [
-            'transaction_ref' => $tranRef,
-            'callback_data' => $data,
+            'transaction_ref' => $data['payment_id'] ?? null,
+            'callback_data' => $event,
         ]);
-    }
-
-    /**
-     * Log warning safely.
-     */
-    private function logWarning(string $message, array $context = []): void
-    {
-        try {
-            Log::warning($message, $context);
-        } catch (\Throwable $e) {
-            // Ignore
-        }
     }
 }

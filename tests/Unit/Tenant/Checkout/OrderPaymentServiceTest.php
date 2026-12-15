@@ -1,99 +1,182 @@
 <?php
 
+use App\Domain\Shared\Payments\WassimoClientFactory;
+use App\Domain\Shared\Payments\WassimoPaymentClient;
 use App\Domain\Tenant\Checkout\Payment\Services\Classes\OrderPaymentService;
-use App\Domain\Shared\Payments\DTOs\PaymentResponse;
-use App\Domain\Shared\Payments\Manager\PaymentManager;
-use App\Domain\Tenant\Home\Booking\Services\Interfaces\IBookingService;
+use App\Models\Tenant\Booking;
+use App\Models\Tenant\Payment;
+use App\Models\TenantWassimoAccount;
+use Illuminate\Support\Facades\Http;
 
-class DummyCheckoutPaymentRepository implements \App\Domain\Tenant\Checkout\Payment\Repositories\Interfaces\IPaymentRepository
+class TenantCheckoutDummyRepository implements \App\Domain\Tenant\Checkout\Payment\Repositories\Interfaces\IPaymentRepository
 {
-    public $lastData;
+    public ?array $created = null;
+    public array $updates = [];
+    public ?Payment $existing = null;
 
     public function create(array $data)
     {
-        $this->lastData = $data;
-        $model = new \App\Models\Tenant\Payment($data);
-        $model->id = 999;
-        return $model;
+        $this->created = $data;
+        $payment = new Payment($data);
+        $payment->id = 999;
+
+        return $payment;
     }
 
-    public function first(array $conditions)
+    public function updateWhere(array $data, array $conditions = [])
     {
-        return null;
+        $this->updates[] = [$data, $conditions];
     }
 
-    public function updateWhere(array $values, array $conditions)
+    public function first(array $conditions = [], array $relations = [], array $select = ['*'], array $orConditions = [], array $groupBy = [])
     {
-        return true;
+        return $this->existing;
     }
 }
 
-class DummyBookingService implements IBookingService
+class TenantCheckoutDummyBookingService implements \App\Domain\Tenant\Home\Booking\Services\Interfaces\IBookingService
 {
-    public function findBooking(int $id)
+    public bool $confirmed = false;
+
+    public function createBooking(array $data): Booking
     {
-        $booking = new stdClass();
-        $booking->id = $id;
-        $booking->total_price = 100.00;
-        $booking->currency = 'USD';
-        $booking->status = 'pending';
-        $booking->showtime = (object) ['movie' => (object) ['title' => 'Test movie']];
-        $booking->customer = (object) ['name' => 'Test', 'email' => 'test@example.com'];
+        return new Booking();
+    }
+
+    public function confirmBookingPayment(int $bookingId): Booking
+    {
+        $this->confirmed = true;
+
+        return new Booking();
+    }
+
+    public function findBooking(int $id): Booking
+    {
+        $booking = new Booking();
+        $booking->forceFill([
+            'id' => $id,
+            'total_price' => '100.00',
+            'currency' => 'USD',
+            'status' => 'pending',
+        ]);
+        $booking->setRelation('customer', (object) ['name' => 'Test', 'email' => 'test@example.com', 'phone_country_code' => null, 'phone' => null]);
+
         return $booking;
     }
-
-    public function createBooking(array $data)
-    {
-        return new \App\Models\Tenant\Booking($data);
-    }
-
-    public function confirmBookingPayment(int $bookingId)
-    {
-        $booking = new \App\Models\Tenant\Booking();
-        $booking->id = $bookingId;
-        $booking->status = 'paid';
-        return $booking;
-    }
 }
 
-class DummyPaymentManager extends PaymentManager
+class TenantCheckoutDummyFactory extends WassimoClientFactory
 {
-    public bool $initiated = false;
-    public array $lastRequest = [];
-
-    public function __construct()
+    public function currentTenantAccount(): ?TenantWassimoAccount
     {
-        // skip parent constructor
+        $account = new TenantWassimoAccount();
+        $account->forceFill(['tenant_id' => 'tenant-1', 'status' => 'active', 'api_token' => 'wpk_test_token', 'payment_method' => 'creditcard']);
+
+        return $account;
     }
 
-    public function initiate(\App\Domain\Shared\Payments\DTOs\PaymentRequest $req): PaymentResponse
+    public function forTenantAccount(TenantWassimoAccount $account): WassimoPaymentClient
     {
-        $this->initiated = true;
-        $this->lastRequest = [
-            'amount' => $req->amount,
-            'currency' => $req->currency,
-            'cart_id' => $req->cart_id,
-        ];
-
-        return PaymentResponse::success(['redirectUrl' => 'https://example.test/ok']);
-    }
-
-    public function handleCallback(array $payload): PaymentResponse
-    {
-        return PaymentResponse::success(['raw' => $payload]);
+        return new WassimoPaymentClient('http://wassimo.test', 'wpk_test_token');
     }
 }
 
-it('uses header currency in payment and stores to payment record', function () {
-    $bookingService = new DummyBookingService();
-    $paymentRepo = new DummyCheckoutPaymentRepository();
-    $paymentManager = new DummyPaymentManager();
-    $service = new OrderPaymentService($bookingService, $paymentRepo, $paymentManager);
+function tenantCheckoutFakeHttp(): void
+{
+    Http::fake([
+        'wassimo.test/v1/options*' => Http::response([
+            'options' => [[
+                'provider_account_id' => '11111111-1111-4111-8111-111111111111',
+                'gateway' => 'paytabs',
+                'methods' => ['creditcard'],
+                'currencies' => ['USD'],
+            ]],
+        ]),
+        'wassimo.test/v1/payments/*/charge' => Http::response([
+            'attempt_id' => '33333333-3333-4333-8333-333333333333',
+            'redirect_url' => 'https://paytabs.example/checkout',
+        ], 201),
+        'wassimo.test/v1/payments' => Http::response([
+            'id' => '22222222-2222-4222-8222-222222222222',
+            'status' => 'created',
+        ], 201),
+    ]);
+}
 
-    $result = $service->initiatePayment(['booking_id' => 42, 'currency' => 'USD']);
+it('initiates a wassimo payment and stores the reference', function () {
+    tenantCheckoutFakeHttp();
 
-    expect($paymentRepo->lastData['currency'])->toBe('USD')
-        ->and($paymentManager->initiated)->toBeTrue()
-        ->and($paymentManager->lastRequest['currency'])->toBe('USD')
-        ->and($result['redirect_url'])->toBe('https://example.test/ok');
+    $repo = new TenantCheckoutDummyRepository();
+    $service = new OrderPaymentService(new TenantCheckoutDummyBookingService(), $repo, new TenantCheckoutDummyFactory());
+
+    $result = $service->initiatePayment(['booking_id' => 42]);
+
+    expect($result['redirect_url'])->toBe('https://paytabs.example/checkout')
+        ->and($repo->created['gateway'])->toBe('wassimo')
+        ->and($repo->created['currency'])->toBe('USD')
+        ->and($repo->created['reference'])->toStartWith('booking-42-');
+});
+
+it('confirms the booking on a succeeded webhook', function () {
+    $repo = new TenantCheckoutDummyRepository();
+    $payment = new Payment();
+    $payment->forceFill([
+        'id' => 999,
+        'booking_id' => 42,
+        'amount' => '100.00',
+        'currency' => 'USD',
+        'status' => 'pending',
+        'reference' => 'booking-42-ref',
+        'wassimo_payment_id' => '22222222-2222-4222-8222-222222222222',
+    ]);
+    $repo->existing = $payment;
+
+    $bookingService = new TenantCheckoutDummyBookingService();
+    $service = new OrderPaymentService($bookingService, $repo, new TenantCheckoutDummyFactory());
+
+    $applied = $service->handleWebhook([
+        'event_type' => 'payment.succeeded',
+        'data' => [
+            'reference' => 'booking-42-ref',
+            'payment_id' => '22222222-2222-4222-8222-222222222222',
+            'amount_minor' => 10000,
+            'currency' => 'USD',
+            'status' => 'succeeded',
+        ],
+    ]);
+
+    expect($applied)->toBeTrue()
+        ->and($bookingService->confirmed)->toBeTrue()
+        ->and($repo->updates[0][0]['status'])->toBe('success');
+});
+
+it('ignores a webhook with a mismatched amount', function () {
+    $repo = new TenantCheckoutDummyRepository();
+    $payment = new Payment();
+    $payment->forceFill([
+        'id' => 999,
+        'booking_id' => 42,
+        'amount' => '100.00',
+        'currency' => 'USD',
+        'status' => 'pending',
+        'reference' => 'booking-42-ref',
+    ]);
+    $repo->existing = $payment;
+
+    $bookingService = new TenantCheckoutDummyBookingService();
+    $service = new OrderPaymentService($bookingService, $repo, new TenantCheckoutDummyFactory());
+
+    $applied = $service->handleWebhook([
+        'event_type' => 'payment.succeeded',
+        'data' => [
+            'reference' => 'booking-42-ref',
+            'payment_id' => '22222222-2222-4222-8222-222222222222',
+            'amount_minor' => 9999,
+            'currency' => 'USD',
+            'status' => 'succeeded',
+        ],
+    ]);
+
+    expect($applied)->toBeFalse()
+        ->and($bookingService->confirmed)->toBeFalse();
 });

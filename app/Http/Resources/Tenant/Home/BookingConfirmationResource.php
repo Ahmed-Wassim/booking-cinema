@@ -17,7 +17,9 @@ class BookingConfirmationResource extends JsonResource
             'total_price' => $this->total_price,
             'created_at'  => $this->created_at,
             'payment'     => [
-                'transaction_ref' => $this->payment?->transaction_ref,
+                'transaction_ref' => $this->payment?->wassimo_payment_id ?? $this->payment?->transaction_ref,
+                'reference' => $this->payment?->reference,
+                'status' => $this->payment?->status,
                 'gateway'         => $this->payment?->gateway,
             ],
             'movie'       => [

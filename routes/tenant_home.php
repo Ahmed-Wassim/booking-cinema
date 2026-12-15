@@ -10,7 +10,7 @@ use App\Http\Controllers\Tenant\Home\BookingConfirmationController;
 use App\Http\Controllers\Tenant\Home\ReserveSeatsController;
 use App\Http\Controllers\Tenant\Home\BookingController;
 use App\Http\Controllers\Tenant\Home\CheckoutPaymentController;
-use App\Http\Controllers\Tenant\Home\PaymentCallbackController;
+use App\Http\Controllers\Tenant\Home\WassimoWebhookController;
 use App\Http\Controllers\Tenant\Home\CouponController;
 use App\Http\Middleware\Tenant\SetTenantLocale;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +31,6 @@ Route::middleware([
     Route::post('/reserve-seats', [ReserveSeatsController::class , 'store']);
     Route::post('/bookings', [BookingController::class , 'store']);
     Route::post('/checkout/initiate', [CheckoutPaymentController::class , 'store']);
-    Route::post('/checkout/callback', [PaymentCallbackController::class , 'handle']);
+    Route::post('/webhooks/wassimo', [WassimoWebhookController::class , 'handle']);
     Route::post('/coupons/validate', [CouponController::class, 'validate']);
 });
