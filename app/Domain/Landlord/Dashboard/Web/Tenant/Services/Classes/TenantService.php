@@ -7,18 +7,18 @@ namespace App\Domain\Landlord\Dashboard\Web\Tenant\Services\Classes;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Repositories\Interfaces\ITenantRepository;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Services\Interfaces\ITenantService;
 use Exception;
-use Illuminate\Support\Facades\DB;
 
 class TenantService implements ITenantService
 {
     public function __construct(
         protected ITenantRepository $tenantRepository
-    ) {
-    }
+    ) {}
 
     public function listAllTenants()
     {
-        return $this->tenantRepository->retrieve(relations: ['domains', 'subscriptions.plan', 'wassimoAccount']);
+        return $this->tenantRepository->retrieve(
+            relations: ['domains', 'subscriptions.plan', 'wassimoAccount', 'template', 'palette']
+        );
     }
 
     public function storeTenant(array $data)
@@ -26,6 +26,9 @@ class TenantService implements ITenantService
         try {
             $tenant = $this->tenantRepository->create([
                 'id' => $data['id'],
+                'company_name' => $data['company_name'],
+                'template_id' => $data['template_id'],
+                'template_palette_id' => $data['template_palette_id'],
             ]);
 
             $tenant->domains()->create([
@@ -38,7 +41,7 @@ class TenantService implements ITenantService
                     'start_date' => now(),
                     'status' => 'active',
                 ];
-                
+
                 if (isset($data['payment_id'])) {
                     $subscriptionData['payment_id'] = $data['payment_id'];
                 }
@@ -54,7 +57,7 @@ class TenantService implements ITenantService
 
     public function editTenant(string $id)
     {
-        return $this->tenantRepository->firstOrFail(['id' => $id], ['domains', 'subscriptions']);
+        return $this->tenantRepository->firstOrFail(['id' => $id], ['domains', 'subscriptions', 'template', 'palette']);
     }
 
     public function updateTenant(array $data, string $id)
@@ -62,6 +65,9 @@ class TenantService implements ITenantService
         try {
             $tenant = $this->tenantRepository->update([
                 'id' => $data['id'],
+                'company_name' => $data['company_name'],
+                'template_id' => $data['template_id'],
+                'template_palette_id' => $data['template_palette_id'],
             ], ['id' => $id]);
 
             $tenant->domains()->update([

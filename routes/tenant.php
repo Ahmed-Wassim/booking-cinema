@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Tenant\Dashboard\ActivityLogController;
+use App\Http\Controllers\Tenant\Dashboard\Api\AppearanceController;
 use App\Http\Controllers\Tenant\Dashboard\Api\Auth\AuthController;
 use App\Http\Controllers\Tenant\Dashboard\Api\BranchController;
 use App\Http\Controllers\Tenant\Dashboard\Api\DiscountController;
@@ -76,5 +77,11 @@ Route::middleware([
 
         // Activity Logs
         Route::get('activity-logs', [ActivityLogController::class, 'index']);
+
+        // Appearance & Theme Change Requests
+        Route::get('appearance', [AppearanceController::class, 'index']);
+        Route::get('appearance/templates', [AppearanceController::class, 'templates']);
+        Route::post('appearance/change-requests', [AppearanceController::class, 'store']);
+        Route::delete('appearance/change-requests/{id}', [AppearanceController::class, 'destroy']);
     });
 });

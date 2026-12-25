@@ -74,7 +74,7 @@ class SubscriptionPaymentService implements IPaymentService
 
             $charge = $client->charge(
                 (string) $created['id'],
-                $data['returnUrl'] ?? $this->getRouteSafely('landlord.payment.success')
+                $data['returnUrl'] ?? $this->getRouteSafely('payment.success')
             );
 
             if (! empty($charge['attempt_id'])) {

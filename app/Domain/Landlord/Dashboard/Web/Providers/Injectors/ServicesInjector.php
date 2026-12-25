@@ -10,8 +10,12 @@ use App\Domain\Landlord\Dashboard\Web\Plan\Services\Classes\PlanService;
 use App\Domain\Landlord\Dashboard\Web\Plan\Services\Interfaces\IPlanService;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Services\Classes\RegistrationRequestService;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Services\Interfaces\IRegistrationRequestService;
+use App\Domain\Landlord\Dashboard\Web\Template\Services\Classes\TemplateService;
+use App\Domain\Landlord\Dashboard\Web\Template\Services\Interfaces\ITemplateService;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Services\Classes\TenantService;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Services\Interfaces\ITenantService;
+use App\Domain\Landlord\Dashboard\Web\ThemeChangeRequest\Services\Classes\ThemeChangeRequestService;
+use App\Domain\Landlord\Dashboard\Web\ThemeChangeRequest\Services\Interfaces\IThemeChangeRequestService;
 use App\Domain\Landlord\Dashboard\Web\User\Services\Classes\UserService;
 use App\Domain\Landlord\Dashboard\Web\User\Services\Interfaces\IUserService;
 use App\Domain\Landlord\MovieSync\Classes\GenreSyncService;
@@ -32,5 +36,7 @@ class ServicesInjector extends AppServiceProvider
         $this->app->scoped(IPaymentService::class, SubscriptionPaymentService::class);
         $this->app->scoped(IGenreSyncService::class, GenreSyncService::class);
         $this->app->scoped(IMovieSyncService::class, MovieSyncService::class);
+        $this->app->scoped(ITemplateService::class, TemplateService::class);
+        $this->app->scoped(IThemeChangeRequestService::class, ThemeChangeRequestService::class);
     }
 }

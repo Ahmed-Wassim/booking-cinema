@@ -12,6 +12,7 @@ use App\Http\Controllers\Tenant\Home\BookingController;
 use App\Http\Controllers\Tenant\Home\CheckoutPaymentController;
 use App\Http\Controllers\Tenant\Home\WassimoWebhookController;
 use App\Http\Controllers\Tenant\Home\CouponController;
+use App\Http\Controllers\Tenant\Home\ThemeController;
 use App\Http\Middleware\Tenant\SetTenantLocale;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -24,6 +25,7 @@ Route::middleware([
     PreventAccessFromCentralDomains::class ,
     SetTenantLocale::class,
 ])->prefix('api')->group(function () {
+    Route::get('/theme', [ThemeController::class , 'show']);
     Route::get('/', [HomeController::class , 'index']);
     Route::get('/movies/{id}', [MovieDetailsController::class , 'show']);
     Route::get('/booking/{id}/success', [BookingConfirmationController::class , 'show']);

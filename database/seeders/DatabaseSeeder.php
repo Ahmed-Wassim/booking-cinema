@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             CurrencySeeder::class,
             PlanSeeder::class,
             SupplierSeeder::class,
+            TemplateSeeder::class,
         ]);
     }
 }

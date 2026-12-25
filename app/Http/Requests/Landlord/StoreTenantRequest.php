@@ -25,8 +25,11 @@ class StoreTenantRequest extends FormRequest
     {
         return [
             'id' => ['required', 'string', 'max:255', 'unique:tenants,id'],
+            'company_name' => ['required', 'string', 'max:255'],
             'domain' => ['required', 'string', 'max:255', 'unique:domains,domain'],
             'plan_id' => ['required', 'exists:plans,id'],
+            'template_id' => ['required', 'exists:templates,id'],
+            'template_palette_id' => ['required', 'exists:template_palettes,id'],
         ];
     }
 }

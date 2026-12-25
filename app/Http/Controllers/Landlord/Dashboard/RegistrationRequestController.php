@@ -23,7 +23,7 @@ class RegistrationRequestController extends Controller
      */
     public function index()
     {
-        $requests = RegistrationRequest::with('plan')->latest()->paginate(10);
+        $requests = RegistrationRequest::with(['plan', 'template', 'palette'])->latest()->paginate(10);
 
         return view('landlord.registration_requests.index', compact('requests'));
     }
@@ -49,9 +49,12 @@ class RegistrationRequestController extends Controller
 
         $tenantData = [
             'id' => $tenantId,
+            'company_name' => $registrationRequest->company_name,
             'domain' => $registrationRequest->domain,
             'plan_id' => $registrationRequest->plan_id,
             'payment_id' => $latestPayment ? $latestPayment->id : null,
+            'template_id' => $registrationRequest->template_id,
+            'template_palette_id' => $registrationRequest->template_palette_id,
         ];
 
         $tenant = $this->tenantService->storeTenant($tenantData);

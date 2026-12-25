@@ -41,6 +41,7 @@
                             <th>{{ __('landlord.Tenant ID') }}</th>
                             <th>{{ __('landlord.Domain') }}</th>
                             <th>{{ __('landlord.Subscription Plan') }}</th>
+                            <th>Design</th>
                             <th>Payments</th>
                             <th class="text-end">{{ __('landlord.Actions') }}</th>
                         </tr>
@@ -63,6 +64,21 @@
                                         <span class="badge bg-primary">{{ $activeSub->plan->name ?? __('landlord.Unknown Plan') }}</span>
                                     @else
                                         <span class="badge bg-danger">{{ __('landlord.None') }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($tenant->template)
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if($tenant->palette)
+                                                <span class="rounded-circle border d-inline-block" style="width:14px;height:14px;background:{{ $tenant->palette->swatches[2] ?? '#888' }};"></span>
+                                            @endif
+                                            <div class="small">
+                                                <div class="fw-semibold">{{ $tenant->template->name }}</div>
+                                                <div class="text-muted">{{ $tenant->palette?->name ?? 'Default' }}</div>
+                                            </div>
+                                        </div>
+                                    @else
+                                        <span class="text-muted small">Default</span>
                                     @endif
                                 </td>
                                 <td>
@@ -100,7 +116,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted">
+                                <td colspan="7" class="text-center text-muted">
                                     {{ __('landlord.No tenants found.') }}
                                 </td>
                             </tr>

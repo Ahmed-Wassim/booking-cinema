@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Landlord\Dashboard;
 use App\Domain\Landlord\Dashboard\Web\Tenant\DTO\TenantDTO;
 use App\Domain\Landlord\Dashboard\Web\Payment\Repositories\Interfaces\IPaymentRepository;
 use App\Domain\Landlord\Dashboard\Web\Plan\Services\Interfaces\IPlanService;
+use App\Domain\Landlord\Dashboard\Web\Template\Services\Interfaces\ITemplateService;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Services\Interfaces\ITenantService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Landlord\StoreTenantRequest;
@@ -15,7 +16,8 @@ class TenantController extends Controller
     public function __construct(
         protected ITenantService $tenantService,
         protected IPlanService $planService,
-        protected IPaymentRepository $paymentRepository
+        protected IPaymentRepository $paymentRepository,
+        protected ITemplateService $templateService,
     ) {
     }
 
@@ -35,8 +37,9 @@ class TenantController extends Controller
     public function create()
     {
         $plans = $this->planService->listAllPlans();
+        $templates = $this->templateService->listAll();
 
-        return view('landlord.tenants.create', compact('plans'));
+        return view('landlord.tenants.create', compact('plans', 'templates'));
     }
 
     /**
@@ -57,8 +60,9 @@ class TenantController extends Controller
         $tenant = $this->tenantService->editTenant($id);
         $plans = $this->planService->listAllPlans();
         $payments = $this->paymentRepository->getByTenant($id);
+        $templates = $this->templateService->listAll();
 
-        return view('landlord.tenants.edit', compact('tenant', 'plans', 'payments'));
+        return view('landlord.tenants.edit', compact('tenant', 'plans', 'payments', 'templates'));
     }
 
     /**
