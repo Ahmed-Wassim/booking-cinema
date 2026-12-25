@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <title>Register - CineFlow</title>
 
     <!-- Google Fonts -->
@@ -190,7 +191,7 @@
                         <input type="text" id="domain" name="domain" class="form-control" value="{{ old('domain') }}"
                             required placeholder="starlight">
                         <span
-                            class="domain-suffix">.{{ config('tenancy.central_domains')[0] ?? env('LANDLORD_DOMAIN', 'cinema.test') }}</span>
+                            class="domain-suffix">{{ config('tenancy.tenant_domain_suffix', '.cinema.test') }}</span>
                     </div>
                 </div>
 

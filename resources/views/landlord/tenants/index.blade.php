@@ -51,9 +51,12 @@
                                 <td>{{ $loop->iteration }}</td>
                                 <td><span class="fw-semibold">{{ $tenant->id }}</span></td>
                                 <td>
-                                    <span class="badge bg-light text-dark border">
-                                        {{ $tenant->domains->first()->domain ?? __('landlord.N/A') }}.{{ request()->getHost() }}
-                                    </span>
+                                    @php($tenantDomain = $tenant->domains->first()->domain ?? null)
+                                    @if($tenantDomain)
+                                        <a href="https://{{ $tenantDomain }}" target="_blank" rel="noopener" class="badge bg-light text-dark border text-decoration-none">{{ $tenantDomain }}</a>
+                                    @else
+                                        <span class="badge bg-light text-dark border">{{ __('landlord.N/A') }}</span>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($activeSub = $tenant->subscriptions->firstWhere('status', 'active'))

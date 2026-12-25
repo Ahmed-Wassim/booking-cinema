@@ -1,9 +1,9 @@
 <div class="sidebar-brand">
-    <a href="#" class="brand-link">
+    <a href="{{ route('landlord.dashboard') }}" class="brand-link">
         <div class="brand-icon">
-            <i class="bi bi-hexagon-fill"></i>
+            <i class="bi bi-film"></i>
         </div>
-        <span class="brand-name">{{ config('app.name', 'AdminKit') }}</span>
+        <span class="brand-name">CineBook</span>
     </a>
     <button class="sidebar-toggle-btn d-lg-none" id="sidebarClose">
         <i class="bi bi-x-lg"></i>
@@ -14,7 +14,7 @@
     <div class="nav-section-label">{{ __('landlord.Main') }}</div>
     <ul class="nav-list">
         <li class="nav-item">
-            <a href="#" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <a href="{{ route('landlord.dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2-fill nav-icon"></i>
                 <span>{{ __('landlord.Dashboard') }}</span>
             </a>

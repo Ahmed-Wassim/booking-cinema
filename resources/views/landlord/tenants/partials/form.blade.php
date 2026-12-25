@@ -10,9 +10,11 @@
 @endif
 
 @php
-    $centralDomain = config('tenancy.central_domains')[0];
+    $tenantDomainSuffix = config('tenancy.tenant_domain_suffix', '.cinema.test');
     $domainValue = isset($tenant) && $tenant->domains->count() > 0 ? $tenant->domains->first()->domain : '';
-    $domainValue = str_replace('.' . $centralDomain, '', $domainValue);
+    if ($domainValue !== '' && str_ends_with($domainValue, $tenantDomainSuffix)) {
+        $domainValue = substr($domainValue, 0, -strlen($tenantDomainSuffix));
+    }
 
     $activeSub = isset($tenant) ? $tenant->subscriptions->firstWhere('status', 'active') : null;
     $currentPlanId = $activeSub ? $activeSub->plan_id : null;
@@ -33,7 +35,7 @@
         <div class="input-group">
             <input type="text" class="form-control" id="domain" name="domain" value="{{ old('domain', $domainValue) }}"
                 placeholder="e.g. acme" required {{ isset($tenant) ? 'readonly' : '' }}>
-            <span class="input-group-text">.{{ $centralDomain }}</span>
+            <span class="input-group-text">{{ $tenantDomainSuffix }}</span>
         </div>
     </div>
 

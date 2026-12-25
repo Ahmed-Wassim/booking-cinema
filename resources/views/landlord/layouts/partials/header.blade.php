@@ -5,7 +5,7 @@
 
     <nav aria-label="breadcrumb" class="d-none d-md-flex">
         <ol class="breadcrumb mb-0">
-            <li class="breadcrumb-item"><a href="#">{{ __('landlord.Home') }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('landlord.dashboard') }}">{{ __('landlord.Home') }}</a></li>
             @yield('breadcrumb')
         </ol>
     </nav>
@@ -33,7 +33,7 @@
         <div class="dropdown-menu dropdown-menu-end notification-dropdown shadow-lg">
             <div class="dropdown-header d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-semibold">{{ __('landlord.Notifications') }}</h6>
-                <a href="#" class="text-primary small">{{ __('landlord.Mark all read') }}</a>
+                <span class="text-muted small">{{ __('landlord.Latest updates') ?? 'Latest updates' }}</span>
             </div>
 
             <div class="notification-list">
@@ -41,15 +41,21 @@
                 @include('landlord.components.notification-item', ['icon' => 'bi-cart-fill', 'iconBg' => 'bg-success', 'title' => __('landlord.New order #1042 placed'), 'time' => __('landlord.15 min ago')])
                 @include('landlord.components.notification-item', ['icon' => 'bi-exclamation-triangle-fill', 'iconBg' => 'bg-warning', 'title' => __('landlord.Server CPU usage high'), 'time' => __('landlord.1 hr ago')])
             </div>
-
-            <div class="dropdown-footer p-2">
-                <a href="#" class="btn btn-sm btn-light w-100">{{ __('landlord.View all notifications') }}</a>
-            </div>
         </div>
     </div>
 
     {{-- Language Switcher --}}
     @include('landlord.layouts.partials.language-switcher')
+
+    {{-- Layout Switcher --}}
+    <div class="layout-switch btn-group d-inline-flex" role="group" aria-label="Layout">
+        <button type="button" class="btn btn-outline-primary" id="layoutSidebarBtn" title="Sidebar layout">
+            <i class="bi bi-layout-sidebar-inset"></i>
+        </button>
+        <button type="button" class="btn btn-outline-primary" id="layoutBoardBtn" title="Board layout">
+            <i class="bi bi-layout-split"></i>
+        </button>
+    </div>
 
     {{-- Theme Toggle --}}
     <button class="topbar-btn" id="themeToggle">
@@ -75,12 +81,6 @@
                 <hr class="dropdown-divider">
             </li>
 
-            <li><a class="dropdown-item" href="#"><i class="bi bi-person me-2"></i>{{ __('landlord.Profile') }}</a></li>
-            <li><a class="dropdown-item" href="#"><i class="bi bi-gear me-2"></i>{{ __('landlord.Settings') }}</a></li>
-
-            <li>
-                <hr class="dropdown-divider">
-            </li>
 
             <li>
                 <form method="POST" action="{{ route('landlord.logout') }}">

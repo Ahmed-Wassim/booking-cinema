@@ -30,7 +30,7 @@
                         <thead class="table-light">
                             <tr>
                                 <th>Cinema Name</th>
-                                <th>Requested Subdomain</th>
+                                <th>Requested Domain</th>
                                 <th>Contact Name</th>
                                 <th>Email</th>
                                 <th>Plan</th>
@@ -47,7 +47,7 @@
                                 @endphp
                                 <tr>
                                     <td>{{ $request->company_name }}</td>
-                                    <td><code>{{ $request->domain }}</code></td>
+                                    <td><a href="https://{{ $request->domain }}" target="_blank" rel="noopener"><code>{{ $request->domain }}</code></a></td>
                                     <td>{{ $request->name }}</td>
                                     <td><a href="mailto:{{ $request->email }}">{{ $request->email }}</a></td>
                                     <td>{{ $request->plan->name ?? 'N/A' }}</td>

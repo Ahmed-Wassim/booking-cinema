@@ -115,7 +115,30 @@
     });
 
     /* ============================================================
-       7. ACTIVE NAV LINK HIGHLIGHTING (fallback)
+       7. LAYOUT SWITCH (sidebar / board)
+       ============================================================ */
+    const layoutSidebarBtn = document.getElementById('layoutSidebarBtn');
+    const layoutBoardBtn = document.getElementById('layoutBoardBtn');
+    const savedLayout = localStorage.getItem('adminkit-layout') || 'sidebar';
+    applyLayout(savedLayout);
+
+    layoutSidebarBtn && layoutSidebarBtn.addEventListener('click', () => {
+        applyLayout('sidebar');
+        localStorage.setItem('adminkit-layout', 'sidebar');
+    });
+    layoutBoardBtn && layoutBoardBtn.addEventListener('click', () => {
+        applyLayout('board');
+        localStorage.setItem('adminkit-layout', 'board');
+    });
+
+    function applyLayout(layout) {
+        document.body.classList.toggle('layout-board', layout === 'board');
+        if (layoutSidebarBtn) layoutSidebarBtn.classList.toggle('active', layout !== 'board');
+        if (layoutBoardBtn) layoutBoardBtn.classList.toggle('active', layout === 'board');
+    }
+
+    /* ============================================================
+       8. ACTIVE NAV LINK HIGHLIGHTING (fallback)
        ============================================================ */
     document.querySelectorAll('.sidebar-nav .nav-link').forEach(link => {
         if (link.href && link.href === window.location.href) {

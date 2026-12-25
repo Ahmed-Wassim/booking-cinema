@@ -10,6 +10,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <title>@yield('title', config('app.name', 'Dashboard'))</title>
 
     {{-- Bootstrap CSS (swap to RTL build when Arabic is active) --}}
@@ -48,6 +49,14 @@
             @include('landlord.layouts.partials.header')
         </header>
 
+        <nav class="board-nav" id="boardNav">
+            <a href="{{ route('landlord.tenants.index') }}" class="{{ request()->routeIs('landlord.tenants.*') ? 'active' : '' }}">{{ __('landlord.Tenants') }}</a>
+            <a href="{{ route('landlord.registration-requests.index') }}" class="{{ request()->routeIs('landlord.registration-requests.*') ? 'active' : '' }}">{{ __('landlord.Registration Requests') }}</a>
+            <a href="{{ route('landlord.plans.index') }}" class="{{ request()->routeIs('landlord.plans.*') ? 'active' : '' }}">{{ __('landlord.Plans') }}</a>
+            <a href="{{ route('landlord.payments.index') }}" class="{{ request()->routeIs('landlord.payments.*') ? 'active' : '' }}">{{ __('landlord.Payments') ?? 'Payments' }}</a>
+            <a href="{{ route('landlord.users.index') }}" class="{{ request()->routeIs('landlord.users.*') ? 'active' : '' }}">{{ __('landlord.Users') }}</a>
+        </nav>
+
         <main class="page-content">
             @foreach (['success', 'error', 'warning'] as $msg)
                 @if(session($msg))
@@ -58,7 +67,19 @@
                 @endif
             @endforeach
 
-            @yield('content')
+            <div class="board-shell">
+                <aside class="board-aside">
+                    <h3>CineBook</h3>
+                    <p>{{ __('landlord.Landlord control room') ?? 'Landlord control room' }}</p>
+                    <div class="meta"><span>{{ __('landlord.Tenants') }}</span><span>{{ request()->routeIs('landlord.tenants.*') ? '●' : '' }}</span></div>
+                    <div class="meta"><span>{{ __('landlord.Plans') }}</span><span>{{ request()->routeIs('landlord.plans.*') ? '●' : '' }}</span></div>
+                    <div class="meta"><span>{{ __('landlord.Registration Requests') }}</span><span>{{ request()->routeIs('landlord.registration-requests.*') ? '●' : '' }}</span></div>
+                    <div class="meta"><span>{{ __('landlord.Users') }}</span><span>{{ request()->routeIs('landlord.users.*') ? '●' : '' }}</span></div>
+                </aside>
+                <div class="board-main">
+                    @yield('content')
+                </div>
+            </div>
         </main>
 
         <footer class="page-footer d-flex justify-content-between px-3 py-2">
