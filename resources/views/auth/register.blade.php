@@ -900,11 +900,7 @@
                 </form>
 
                 <div class="auth-footer">
-                    @auth('web')
-                        You are already logged in. <a href="{{ route('landlord.dashboard') }}">Go to dashboard</a>
-                    @else
-                        Already have an account? <a href="{{ route('landlord.login') }}">Log in</a>
-                    @endauth
+                    Already have an account? <a href="{{ route('landlord.login') }}">Log in</a>
                 </div>
             </div>
         </div>
