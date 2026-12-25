@@ -9,4 +9,6 @@ interface IOrderPaymentService
     public function initiatePayment(array $data): array;
 
     public function handleWebhook(array $event): bool;
+
+    public function syncPaymentStatus(int $bookingId): void;
 }

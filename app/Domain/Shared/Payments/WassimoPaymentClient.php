@@ -72,6 +72,11 @@ class WassimoPaymentClient
         return $this->request('POST', '/v1/payments', $data, ['Idempotency-Key' => $idempotencyKey]);
     }
 
+    public function getPayment(string $paymentId): array
+    {
+        return $this->request('GET', "/v1/payments/{$paymentId}");
+    }
+
     public function charge(string $paymentId, ?string $returnUrl = null): array
     {
         return $this->request('POST', "/v1/payments/{$paymentId}/charge", $returnUrl ? ['return_url' => $returnUrl] : []);
@@ -90,10 +95,24 @@ class WassimoPaymentClient
             throw new \InvalidArgumentException("Invalid amount [{$amount}].");
         }
 
-        $rounded = bcadd($amount, '0.' . str_repeat('0', $exponent) . '5', $exponent);
-        [$intPart, $fracPart] = array_pad(explode('.', $rounded, 2), 2, '');
+        [$intPart, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        $minor = ltrim($intPart . str_pad(substr($fraction, 0, $exponent), $exponent, '0'), '0');
 
-        $minor = ltrim($intPart . str_pad($fracPart, $exponent, '0'), '0');
+        if (($fraction[$exponent] ?? '0') >= '5') {
+            for ($index = strlen($minor) - 1; $index >= 0; $index--) {
+                if ($minor[$index] !== '9') {
+                    $minor[$index]++;
+                    break;
+                }
+
+                $minor[$index] = '0';
+            }
+
+            if ($minor === '' || str_starts_with($minor, '0')) {
+                $minor = '1' . $minor;
+            }
+        }
+
         if ($minor === '' || strlen($minor) > 18) {
             throw new \InvalidArgumentException('Invalid amount.');
         }

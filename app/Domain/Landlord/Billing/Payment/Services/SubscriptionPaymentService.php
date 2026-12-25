@@ -12,6 +12,7 @@ use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interface
 use App\Domain\Landlord\Dashboard\Web\Payment\Services\Interfaces\IPaymentService;
 use App\Domain\Shared\Payments\WassimoClientFactory;
 use App\Domain\Shared\Payments\WassimoPaymentClient;
+use App\Models\Payment;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
@@ -137,6 +138,30 @@ class SubscriptionPaymentService implements IPaymentService
         }
 
         return false;
+    }
+
+    public function syncStatus(Payment $payment): void
+    {
+        if (! $payment->wassimo_payment_id) {
+            return;
+        }
+
+        $providerPayment = $this->clientFactory->forPlatform()->getPayment($payment->wassimo_payment_id);
+
+        if (($providerPayment['id'] ?? null) !== $payment->wassimo_payment_id
+            || ($providerPayment['reference'] ?? null) !== $payment->reference) {
+            return;
+        }
+
+        $eventType = match ($providerPayment['status'] ?? null) {
+            'succeeded' => 'payment.succeeded',
+            'failed' => 'payment.failed',
+            default => null,
+        };
+
+        if ($eventType) {
+            $this->handleWebhook(['event_type' => $eventType, 'data' => $providerPayment]);
+        }
     }
 
     private function validateInitiateData(array $data): void

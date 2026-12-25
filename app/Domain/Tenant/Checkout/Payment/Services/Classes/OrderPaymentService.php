@@ -152,6 +152,33 @@ class OrderPaymentService implements IOrderPaymentService
         return false;
     }
 
+    public function syncPaymentStatus(int $bookingId): void
+    {
+        $payment = $this->paymentRepository->first(['booking_id' => $bookingId, 'status' => 'pending']);
+        $account = $this->clientFactory->currentTenantAccount();
+
+        if (! $payment?->wassimo_payment_id || ! $account || ! $account->isActive()) {
+            return;
+        }
+
+        $providerPayment = $this->clientFactory->forTenantAccount($account)->getPayment($payment->wassimo_payment_id);
+
+        if (($providerPayment['id'] ?? null) !== $payment->wassimo_payment_id
+            || ($providerPayment['reference'] ?? null) !== $payment->reference) {
+            return;
+        }
+
+        $eventType = match ($providerPayment['status'] ?? null) {
+            'succeeded' => 'payment.succeeded',
+            'failed' => 'payment.failed',
+            default => null,
+        };
+
+        if ($eventType) {
+            $this->handleWebhook(['event_type' => $eventType, 'data' => $providerPayment]);
+        }
+    }
+
     protected function getAndValidateBooking(int|string $bookingId)
     {
         $booking = $this->bookingService->findBooking((int) $bookingId);
