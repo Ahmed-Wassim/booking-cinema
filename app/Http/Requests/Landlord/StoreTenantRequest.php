@@ -6,25 +6,17 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class StoreTenantRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     protected function prepareForValidation(): void
     {
-        $centralDomain = config('tenancy.central_domains')[0];
-        if ($this->has('domain') && !str_ends_with($this->domain, '.' . $centralDomain)) {
+        $suffix = config('tenancy.tenant_domain_suffix', '.cinema.test');
+        if ($this->has('domain') && ! str_ends_with($this->domain, $suffix)) {
             $this->merge([
-                'domain' => $this->domain . '.' . $centralDomain,
+                'domain' => $this->domain . $suffix,
             ]);
         }
     }
@@ -33,8 +25,11 @@ class StoreTenantRequest extends FormRequest
     {
         return [
             'id' => ['required', 'string', 'max:255', 'unique:tenants,id'],
+            'company_name' => ['required', 'string', 'max:255'],
             'domain' => ['required', 'string', 'max:255', 'unique:domains,domain'],
             'plan_id' => ['required', 'exists:plans,id'],
+            'template_id' => ['required', 'exists:templates,id'],
+            'template_palette_id' => ['required', 'exists:template_palettes,id'],
         ];
     }
 }

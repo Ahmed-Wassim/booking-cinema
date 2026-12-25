@@ -17,9 +17,10 @@ return [
      * Only relevant if you're using the domain or subdomain identification middleware.
      */
     'central_domains' => [
-        'cinema.test',
-        '',
+        env('LANDLORD_DOMAIN', 'cinema.test'),
     ],
+
+    'tenant_domain_suffix' => env('TENANT_DOMAIN_SUFFIX', '.cinema.test'),
 
     /**
      * Tenancy bootstrappers are executed when tenancy is initialized.
@@ -195,6 +196,6 @@ return [
      */
     'seeder_parameters' => [
         '--class' => 'Database\\Seeders\\Tenant\\DatabaseSeeder', // tenant database seeder
-        // '--force' => true, // This needs to be true to seed tenant databases in production
+        '--force' => true, // This needs to be true to seed tenant databases in production
     ],
 ];

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Tenant\Dashboard\Api;
 
 use App\Domain\Tenant\Dashboard\Api\Seat\DTO\SeatDTO;
+use App\Domain\Tenant\Dashboard\Api\Seat\DTO\SeatsDTO;
 use App\Domain\Tenant\Dashboard\Api\Seat\Services\Interfaces\ISeatService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\Dashboard\Api\BulkStoreSeatRequest;
@@ -32,7 +33,7 @@ class SeatController extends Controller
 
     public function bulkStore(BulkStoreSeatRequest $request, Hall $hall): JsonResponse
     {
-        $seatsToInsert = \App\Domain\Tenant\Dashboard\Api\Seat\DTO\SeatsDTO::fromRequest($request->validated('seats'))->toArray();
+        $seatsToInsert = SeatsDTO::fromRequest($request->validated('seats'))->toArray();
         $this->seatService->bulkStoreSeats($seatsToInsert, $hall->id);
 
         return response()->json(['message' => 'Seats synced successfully'], 200);

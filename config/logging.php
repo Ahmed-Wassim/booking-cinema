@@ -134,9 +134,9 @@ return [
             'replace_placeholders' => true,
         ],
 
-        'PayTabs' => [
+        'WassimoPayment' => [
             'driver' => 'single',
-            'path' => storage_path('logs/PayTabs.log'),
+            'path' => storage_path('logs/WassimoPayment.log'),
             'level' => 'info',
         ],
 

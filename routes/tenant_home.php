@@ -10,8 +10,9 @@ use App\Http\Controllers\Tenant\Home\BookingConfirmationController;
 use App\Http\Controllers\Tenant\Home\ReserveSeatsController;
 use App\Http\Controllers\Tenant\Home\BookingController;
 use App\Http\Controllers\Tenant\Home\CheckoutPaymentController;
-use App\Http\Controllers\Tenant\Home\PaymentCallbackController;
+use App\Http\Controllers\Tenant\Home\WassimoWebhookController;
 use App\Http\Controllers\Tenant\Home\CouponController;
+use App\Http\Controllers\Tenant\Home\ThemeController;
 use App\Http\Middleware\Tenant\SetTenantLocale;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
@@ -24,6 +25,7 @@ Route::middleware([
     PreventAccessFromCentralDomains::class ,
     SetTenantLocale::class,
 ])->prefix('api')->group(function () {
+    Route::get('/theme', [ThemeController::class , 'show']);
     Route::get('/', [HomeController::class , 'index']);
     Route::get('/movies/{id}', [MovieDetailsController::class , 'show']);
     Route::get('/booking/{id}/success', [BookingConfirmationController::class , 'show']);
@@ -31,6 +33,6 @@ Route::middleware([
     Route::post('/reserve-seats', [ReserveSeatsController::class , 'store']);
     Route::post('/bookings', [BookingController::class , 'store']);
     Route::post('/checkout/initiate', [CheckoutPaymentController::class , 'store']);
-    Route::post('/checkout/callback', [PaymentCallbackController::class , 'handle']);
+    Route::post('/webhooks/wassimo', [WassimoWebhookController::class , 'handle']);
     Route::post('/coupons/validate', [CouponController::class, 'validate']);
 });

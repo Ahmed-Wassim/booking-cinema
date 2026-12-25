@@ -11,6 +11,8 @@ interface IPaymentRepository
 
     public function findByRef(string $ref): ?Payment;
 
+    public function findByWassimoId(string $wassimoId): ?Payment;
+
     public function getByTenant(string $tenantId);
 
     public function updateStatus(int $id, string $status, array $extra = []): Model;

@@ -30,10 +30,11 @@
                         <thead class="table-light">
                             <tr>
                                 <th>Cinema Name</th>
-                                <th>Requested Subdomain</th>
+                                <th>Requested Domain</th>
                                 <th>Contact Name</th>
                                 <th>Email</th>
                                 <th>Plan</th>
+                                <th>Design</th>
                                 <th>Payment</th>
                                 <th>Status</th>
                                 <th>Submitted Date</th>
@@ -47,10 +48,25 @@
                                 @endphp
                                 <tr>
                                     <td>{{ $request->company_name }}</td>
-                                    <td><code>{{ $request->domain }}</code></td>
+                                    <td><a href="https://{{ $request->domain }}" target="_blank" rel="noopener"><code>{{ $request->domain }}</code></a></td>
                                     <td>{{ $request->name }}</td>
                                     <td><a href="mailto:{{ $request->email }}">{{ $request->email }}</a></td>
                                     <td>{{ $request->plan->name ?? 'N/A' }}</td>
+                                    <td>
+                                        @if($request->template)
+                                            <div class="d-flex align-items-center gap-2">
+                                                @if($request->palette)
+                                                    <span class="rounded-circle border d-inline-block" style="width:14px;height:14px;background:{{ $request->palette->swatches[2] ?? '#888' }};" title="{{ $request->palette->name }}"></span>
+                                                @endif
+                                                <div class="small">
+                                                    <div class="fw-semibold">{{ $request->template->name }}</div>
+                                                    <div class="text-muted">{{ $request->palette?->name ?? 'Default' }}</div>
+                                                </div>
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">Default</span>
+                                        @endif
+                                    </td>
                                     <td>
                                         @if($payment)
                                             @if($payment->status === \App\Domain\Landlord\Enums\PaymentStatusEnum::PAID)
@@ -106,7 +122,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-4 text-muted">No registration requests found.</td>
+                                    <td colspan="10" class="text-center py-4 text-muted">No registration requests found.</td>
                                 </tr>
                             @endforelse
                         </tbody>

@@ -1,9 +1,9 @@
 <div class="sidebar-brand">
-    <a href="#" class="brand-link">
+    <a href="{{ route('landlord.dashboard') }}" class="brand-link">
         <div class="brand-icon">
-            <i class="bi bi-hexagon-fill"></i>
+            <i class="bi bi-film"></i>
         </div>
-        <span class="brand-name">{{ config('app.name', 'AdminKit') }}</span>
+        <span class="brand-name">CineBook</span>
     </a>
     <button class="sidebar-toggle-btn d-lg-none" id="sidebarClose">
         <i class="bi bi-x-lg"></i>
@@ -14,7 +14,7 @@
     <div class="nav-section-label">{{ __('landlord.Main') }}</div>
     <ul class="nav-list">
         <li class="nav-item">
-            <a href="#" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <a href="{{ route('landlord.dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
                 <i class="bi bi-grid-1x2-fill nav-icon"></i>
                 <span>{{ __('landlord.Dashboard') }}</span>
             </a>
@@ -107,6 +107,32 @@
             <a href="{{ route('landlord.payments.index') }}" class="nav-link {{ request()->routeIs('landlord.payments.*') ? 'active' : '' }}">
                 <i class="bi bi-wallet2 nav-icon"></i>
                 <span>{{ __('landlord.Payments') }}</span>
+            </a>
+        </li>
+        @endcan
+
+        @can('viewAny', \App\Models\Template::class)
+        <li class="nav-item">
+            <a href="{{ route('landlord.templates.index') }}" class="nav-link {{ request()->routeIs('landlord.templates.*') ? 'active' : '' }}">
+                <i class="bi bi-palette-fill nav-icon"></i>
+                <span>Templates</span>
+            </a>
+        </li>
+        @endcan
+
+        @can('viewAny', \App\Models\TenantThemeChangeRequest::class)
+        @php
+            $pendingThemeRequests = \App\Models\TenantThemeChangeRequest::query()
+                ->where('status', \App\Domain\Landlord\Enums\ThemeChangeRequestStatusEnum::PENDING->value)
+                ->count();
+        @endphp
+        <li class="nav-item">
+            <a href="{{ route('landlord.theme-change-requests.index') }}" class="nav-link {{ request()->routeIs('landlord.theme-change-requests.*') ? 'active' : '' }}">
+                <i class="bi bi-arrow-left-right nav-icon"></i>
+                <span>Theme Requests</span>
+                @if($pendingThemeRequests > 0)
+                    <span class="badge bg-warning text-dark ms-auto">{{ $pendingThemeRequests }}</span>
+                @endif
             </a>
         </li>
         @endcan

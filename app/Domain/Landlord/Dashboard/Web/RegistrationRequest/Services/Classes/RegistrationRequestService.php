@@ -7,7 +7,7 @@ namespace App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Services\Classes
 use App\Domain\Landlord\Enums\RegistrationRequestStatusEnum;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Services\Interfaces\IRegistrationRequestService;
-use Exception;
+use App\Models\RegistrationRequest;
 use Illuminate\Support\Facades\Hash;
 
 class RegistrationRequestService implements IRegistrationRequestService
@@ -15,24 +15,20 @@ class RegistrationRequestService implements IRegistrationRequestService
     public function __construct(protected IRegistrationRequestRepository $registrationRequestRepository
     ) {}
 
-    public function storeRequest(array $data)
+    public function store(array $data): RegistrationRequest
     {
-        try {
-            $centralDomain = config('tenancy.central_domains')[0] ?? 'cinema.test';
-            $fullDomain = $data['domain'].'.'.$centralDomain;
+        $fullDomain = $data['domain'] . config('tenancy.tenant_domain_suffix', '.cinema.test');
 
-            $request = $this->registrationRequestRepository->create([
-                'company_name' => $data['company_name'],
-                'domain' => $fullDomain,
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
-                'status' => RegistrationRequestStatusEnum::PENDING,
-            ]);
-
-            return $request;
-        } catch (Exception $e) {
-            throw $e;
-        }
+        return $this->registrationRequestRepository->create([
+            'company_name' => $data['company_name'],
+            'domain' => $fullDomain,
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'password' => Hash::make($data['password']),
+            'template_id' => $data['template_id'],
+            'template_palette_id' => $data['template_palette_id'],
+            'status' => RegistrationRequestStatusEnum::PENDING,
+        ]);
     }
 }

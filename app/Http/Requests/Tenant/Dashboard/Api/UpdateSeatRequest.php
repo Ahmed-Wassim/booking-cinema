@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Tenant\Dashboard\Api;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateSeatRequest extends FormRequest
 {
@@ -31,7 +32,7 @@ class UpdateSeatRequest extends FormRequest
             'rotation'      => ['sometimes', 'numeric'],
             'width'         => ['sometimes', 'numeric'],
             'height'        => ['sometimes', 'numeric'],
-            'shape'         => ['sometimes', 'string', \Illuminate\Validation\Rule::in(['rect', 'circle', 'sofa', 'wheelchair'])],
+            'shape'         => ['sometimes', 'string', Rule::in(['rect', 'circle', 'rounded_rect', 'sofa', 'wheelchair'])],
             'sort_order'    => ['sometimes', 'integer'],
             'is_active'     => ['sometimes', 'boolean'],
         ];

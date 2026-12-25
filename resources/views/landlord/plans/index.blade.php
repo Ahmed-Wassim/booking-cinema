@@ -3,73 +3,60 @@
 @section('title', 'Plans')
 
 @section('page-title', 'Plans')
-@section('page-subtitle', 'Manage subscription plans and tier limits')
+@section('page-subtitle', 'Subscription plans for your cinema tenants. Pick a plan, change it later, keep pricing clear.')
 
 @section('page-actions')
     @can('create', \App\Models\Plan::class)
     <a href="{{ route('landlord.plans.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Add Plan
+        <i class="bi bi-plus-lg me-1"></i> Add plan
     </a>
     @endcan
 @endsection
 
 @section('content')
+    <div class="plan-grid">
+        @forelse($plans as $plan)
+            <article class="plan-card">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
+                    <div>
+                        <h2 class="plan-name">{{ $plan->name }}</h2>
+                        <div class="plan-meta">{{ $plan->description ?: 'A clear plan for cinema operators.' }}</div>
+                    </div>
+                    <span class="badge text-bg-light border text-capitalize">{{ $plan->billing_interval }}</span>
+                </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
+                <div class="plan-price">
+                    {{ number_format($plan->price, 2) }} <small>{{ $plan->currency ?? '' }} / {{ $plan->billing_interval }}</small>
+                </div>
 
-            {{-- Table --}}
-            <div class="table-responsive mt-3">
-                <table class="table align-middle table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>#</th>
-                            <th>Name</th>
-                            <th>Price</th>
-                            <th>Billing Interval</th>
-                            <th class="text-end">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($plans as $plan)
-                            <tr>
-                                <td>{{ $loop->iteration }}</td>
-                                <td>
-                                    <div class="fw-semibold">{{ $plan->name }}</div>
-                                <td>{{ $currentCurrency->getSymbol() }}{{ number_format($plan->price, 2) }}</td>
-                                <td><span class="badge bg-secondary text-capitalize">{{ $plan->billing_interval }}</span></td>
-                                <td class="text-end">
-                                    @can('update', $plan)
-                                    <a href="{{ route('landlord.plans.edit', $plan->id) }}" class="btn btn-sm btn-warning">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                    @endcan
+                <ul class="plan-features">
+                    <li>Own booking site per cinema</li>
+                    <li>Seat selection and online payments</li>
+                    <li>Manage tenants from landlord dashboard</li>
+                </ul>
 
-                                    @can('delete', $plan)
-                                    <form action="{{ route('landlord.plans.destroy', $plan->id) }}" method="POST"
-                                        class="d-inline"
-                                        onsubmit="return confirm('Are you sure you want to delete this plan?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="btn btn-sm btn-danger">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
-                                    </form>
-                                    @endcan
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted">
-                                    No plans found.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+                <div class="plan-actions">
+                    @can('update', $plan)
+                    <a href="{{ route('landlord.plans.edit', $plan->id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil-square me-1"></i> Edit
+                    </a>
+                    @endcan
+
+                    @can('delete', $plan)
+                    <form action="{{ route('landlord.plans.destroy', $plan->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this plan?')">
+                        @csrf
+                        @method('DELETE')
+                        <button class="btn btn-sm btn-outline-danger">
+                            <i class="bi bi-trash me-1"></i> Delete
+                        </button>
+                    </form>
+                    @endcan
+                </div>
+            </article>
+        @empty
+            <div class="card">
+                <div class="card-body text-muted">No plans found.</div>
             </div>
-
-        </div>
+        @endforelse
     </div>
-
 @endsection

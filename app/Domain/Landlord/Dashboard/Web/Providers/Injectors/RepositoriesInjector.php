@@ -12,7 +12,11 @@ use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Classes\R
 use App\Domain\Landlord\Dashboard\Web\Supplier\Repositories\Classes\SupplierRepository;
 use App\Domain\Landlord\Dashboard\Web\SupplierSetting\Repositories\Classes\SupplierSettingRepository;
 use App\Domain\Landlord\Dashboard\Web\Subscription\Repositories\Classes\SubscriptionRepository;
+use App\Domain\Landlord\Dashboard\Web\Template\Repositories\Classes\TemplateRepository;
+use App\Domain\Landlord\Dashboard\Web\Template\Repositories\Interfaces\ITemplateRepository;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Repositories\Classes\TenantRepository;
+use App\Domain\Landlord\Dashboard\Web\ThemeChangeRequest\Repositories\Classes\ThemeChangeRequestRepository;
+use App\Domain\Landlord\Dashboard\Web\ThemeChangeRequest\Repositories\Interfaces\IThemeChangeRequestRepository;
 use App\Domain\Landlord\Dashboard\Web\User\Repositories\Classes\UserRepository;
 use App\Domain\Landlord\Dashboard\Web\Genre\Repositories\Interfaces\IGenreRepository;
 use App\Domain\Landlord\Dashboard\Web\Movie\Repositories\Interfaces\IMovieRepository;
@@ -32,7 +36,9 @@ use App\Models\Supplier;
 use App\Models\SupplierSetting;
 use App\Models\RegistrationRequest;
 use App\Models\Subscription;
+use App\Models\Template;
 use App\Models\Tenant;
+use App\Models\TenantThemeChangeRequest;
 use App\Models\User;
 use App\Providers\AppServiceProvider;
 
@@ -78,6 +84,14 @@ class RepositoriesInjector extends AppServiceProvider
 
         $this->app->scoped(IMovieRepository::class, function () {
             return new MovieRepository(new Movie());
+        });
+
+        $this->app->scoped(ITemplateRepository::class, function () {
+            return new TemplateRepository(new Template());
+        });
+
+        $this->app->scoped(IThemeChangeRequestRepository::class, function () {
+            return new ThemeChangeRequestRepository(new TenantThemeChangeRequest());
         });
     }
 

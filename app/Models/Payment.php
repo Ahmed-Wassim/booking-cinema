@@ -21,6 +21,11 @@ class Payment extends Model
         'plan_id',
         'transaction_ref',
         'payment_token',
+        'reference',
+        'wassimo_payment_id',
+        'provider_account_id',
+        'attempt_id',
+        'method',
         'status',
         'amount',
         'currency',
@@ -33,9 +38,21 @@ class Payment extends Model
         'status' => PaymentStatusEnum::class,
     ];
 
+    public function registrationRequest()
+    {
+        return $this->belongsTo(RegistrationRequest::class);
+    }
+
     public function tenant()
     {
-        return $this->belongsTo(Tenant::class);
+        return $this->hasOneThrough(
+            Tenant::class,
+            Subscription::class,
+            'payment_id',
+            'id',
+            'id',
+            'tenant_id'
+        );
     }
 
     public function plan()

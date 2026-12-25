@@ -17,6 +17,7 @@ class InitiatePaymentRequest extends FormRequest
     {
         return [
             'booking_id' => ['required', 'integer', 'exists:bookings,id'],
+            'method' => ['nullable', 'string', 'max:64'],
         ];
     }
 }

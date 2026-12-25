@@ -119,9 +119,10 @@ In the broader system, this API is intended to be consumed by the companion Next
 
 ### Payments
 
-- `paytabscom/laravel_paytabs`
-- Shared payment abstractions in `app/Domain/Shared/Payments`
-- Landlord subscription payments and tenant booking payments both flow through a shared `PaymentManager`
+- All payments go through the external **Wassimo Payment** service (`app/Domain/Shared/Payments`): `WassimoPaymentClient` (machine API), `WassimoClientFactory` (platform + per-tenant credentials), `WassimoWebhookVerifier` (HMAC verification).
+- Landlord subscription billing uses the platform Application (`WASSIMO_PLATFORM_*` env). Ticket checkout uses one Wassimo Application **per tenant cinema**, stored encrypted in `tenant_wassimo_accounts` and managed from the landlord dashboard (Tenants → wallet icon). Checkout returns `payment_not_configured` until a tenant's account is active.
+- Payment truth is the signed Wassimo webhook (`payment.succeeded` / `payment.failed`), deduped by `event_id` in `wassimo_webhook_events`. The browser return URL is never proof of payment.
+- Provisioning (Application, provider account, API credential, webhook endpoint) is done by the Wassimo operator in its console; Laravel only stores the issued `wpk_…` token and `whsec_…` secret. Webhook URLs to register: landlord `https://{LANDLORD_DOMAIN}/landlord/payment/webhook`, per tenant `https://{tenant-domain}/api/webhooks/wassimo`.
 
 ### External integrations
 
@@ -390,7 +391,7 @@ The factory-selected gateway or supplier implementations behave like strategies 
 
 Examples:
 
-- `PaymentGateway` implementations such as `PaytabsGateway`
+- `WassimoPaymentClient` behind `WassimoClientFactory` for payments
 - `MovieSupplier` implementations such as `TMDBMovieSupplier` and `IMDbMovieSupplier`
 
 Why it is used here:
@@ -496,8 +497,8 @@ Flow:
 1. Customer queries movies and showtimes.
 2. Seat reservation endpoint reserves seats for a showtime.
 3. Booking creation runs the booking pipeline inside a database transaction.
-4. Checkout initiation creates a pending tenant payment and redirects to PayTabs.
-5. Callback updates payment state.
+4. Checkout initiation creates a pending tenant payment via Wassimo (this tenant's Application) and redirects to the hosted checkout page.
+5. The signed Wassimo webhook (`payment.succeeded`/`payment.failed`) updates payment state.
 6. Successful payment confirms the booking.
 7. `BookingConfirmed` triggers ticket generation and email delivery.
 
@@ -679,9 +680,8 @@ At minimum, verify:
 - `DB_PASSWORD=root`
 - `REDIS_HOST=redis`
 - `MAIL_HOST=mailhog`
-- `PAYTABS_PROFILE_ID`
-- `PAYTABS_SERVER_KEY`
-- `PAYTABS_REGION`
+- `WASSIMO_PAYMENT_BASE_URL`
+- `WASSIMO_PLATFORM_API_TOKEN` / `WASSIMO_PLATFORM_WEBHOOK_SECRET` (platform subscription billing; per-tenant ticket credentials are set in the landlord dashboard)
 - `TMDB_API_KEY`
 - `GO_SERVICE_URL` if you want showtime sync enabled
 

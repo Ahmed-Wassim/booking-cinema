@@ -17,6 +17,7 @@ class SeatResource extends JsonResource
         return [
             'id' => $this->id,
             'hall_id' => $this->hall_id,
+            'price_tier_id' => $this->price_tier_id,
             'price_tier' => $this->whenLoaded('priceTier') ? new PriceTierResource($this->priceTier) : null,
             'row' => $this->row,
             'number' => $this->number,

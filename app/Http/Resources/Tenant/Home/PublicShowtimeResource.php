@@ -27,11 +27,7 @@ class PublicShowtimeResource extends JsonResource
                     'city' => $this->hall?->branch?->city,
                 ],
             ],
-            'price_tier' => $this->whenLoaded('priceTier', fn () => [
-                'id'    => $this->priceTier->id,
-                'name'  => $this->priceTier->name,
-                'price' => $this->priceTier->price,
-            ]),
+            'price_tier' => $this->whenLoaded('priceTier', fn () => new PriceTierResource($this->priceTier)),
         ];
     }
 }

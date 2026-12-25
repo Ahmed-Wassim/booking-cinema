@@ -5,8 +5,8 @@ namespace Database\Seeders\Tenant;
 use App\Models\Tenant\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use App\Models\Tenant\Permission;
+use App\Models\Tenant\Role;
 
 class AdminSeeder extends Seeder
 {

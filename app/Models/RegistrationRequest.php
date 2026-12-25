@@ -27,8 +27,11 @@ class RegistrationRequest extends Model
         'domain',
         'name',
         'email',
+        'phone',
         'password',
         'plan_id',
+        'template_id',
+        'template_palette_id',
         'status',
     ];
 
@@ -44,6 +47,16 @@ class RegistrationRequest extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(Plan::class);
+    }
+
+    public function template(): BelongsTo
+    {
+        return $this->belongsTo(Template::class);
+    }
+
+    public function palette(): BelongsTo
+    {
+        return $this->belongsTo(TemplatePalette::class, 'template_palette_id');
     }
 
     public function payments()
