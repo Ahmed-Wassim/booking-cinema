@@ -40,8 +40,12 @@ class CheckoutPaymentController extends Controller
             return response()->json(['success' => false, 'code' => 'payment_not_configured', 'message' => $e->getMessage()], 503);
         } catch (WassimoPaymentException $e) {
             return response()->json(['success' => false, 'code' => $e->errorCode ?? 'payment_error', 'message' => $e->getMessage()], 502);
-        } catch (\Exception $e) {
+        } catch (\InvalidArgumentException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        } catch (\Exception $e) {
+            report($e);
+
+            return response()->json(['success' => false, 'message' => 'Could not initiate payment. Please try again.'], 422);
         }
     }
 }

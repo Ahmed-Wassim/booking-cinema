@@ -60,7 +60,7 @@ class OrderPaymentService implements IOrderPaymentService
 
             $charge = $client->charge(
                 (string) $created['id'],
-                config('app.frontend_url') . "/booking/{$booking->id}/success"
+                request()->getSchemeAndHttpHost() . "/booking/{$booking->id}/success"
             );
 
             if (! empty($charge['attempt_id'])) {
