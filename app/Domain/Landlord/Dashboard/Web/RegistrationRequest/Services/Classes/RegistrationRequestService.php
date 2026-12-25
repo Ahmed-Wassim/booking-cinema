@@ -17,22 +17,17 @@ class RegistrationRequestService implements IRegistrationRequestService
 
     public function storeRequest(array $data)
     {
-        try {
-            $centralDomain = config('tenancy.central_domains')[0] ?? 'cinema.test';
-            $fullDomain = $data['domain'].'.'.$centralDomain;
+        $fullDomain = $data['domain'] . config('tenancy.tenant_domain_suffix', '.cinema.test');
 
-            $request = $this->registrationRequestRepository->create([
-                'company_name' => $data['company_name'],
-                'domain' => $fullDomain,
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => Hash::make($data['password']),
-                'status' => RegistrationRequestStatusEnum::PENDING,
-            ]);
+        $request = $this->registrationRequestRepository->create([
+            'company_name' => $data['company_name'],
+            'domain' => $fullDomain,
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'status' => RegistrationRequestStatusEnum::PENDING,
+        ]);
 
-            return $request;
-        } catch (Exception $e) {
-            throw $e;
-        }
+        return $request;
     }
 }

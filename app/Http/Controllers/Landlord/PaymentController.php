@@ -30,7 +30,7 @@ class PaymentController extends Controller
         $registrationId = $request->session()->get('pending_registration_id');
 
         if (! $registrationId) {
-            return redirect()->route('register')
+            return redirect()->route('landlord.register')
                 ->with('error', 'Please complete your registration first.');
         }
 
@@ -70,8 +70,10 @@ class PaymentController extends Controller
 
             return redirect()->away($result['redirect_url']);
         } catch (\Exception $e) {
+            report($e);
+
             return redirect()->route('landlord.payment.plans')
-                ->with('error', 'Could not initiate payment. Please try again. '.$e->getMessage());
+                ->with('error', 'Could not initiate payment. Please try again.');
         }
     }
 

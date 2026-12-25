@@ -7,25 +7,17 @@ use Illuminate\Validation\Rule;
 
 class UpdateTenantRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
     protected function prepareForValidation(): void
     {
-        $centralDomain = config('tenancy.central_domains')[0];
-        if ($this->has('domain') && !str_ends_with($this->domain, '.' . $centralDomain)) {
+        $suffix = config('tenancy.tenant_domain_suffix', '.cinema.test');
+        if ($this->has('domain') && ! str_ends_with($this->domain, $suffix)) {
             $this->merge([
-                'domain' => $this->domain . '.' . $centralDomain,
+                'domain' => $this->domain . $suffix,
             ]);
         }
     }

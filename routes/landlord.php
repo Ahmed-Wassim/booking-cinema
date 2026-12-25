@@ -6,19 +6,28 @@ use App\Http\Controllers\Landlord\Auth\NewPasswordController;
 use App\Http\Controllers\Landlord\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Landlord\Auth\VerifyEmailController;
 use App\Http\Controllers\Landlord\Dashboard\AdminPaymentController;
+use App\Http\Controllers\Landlord\Dashboard\DashboardController;
 use App\Http\Controllers\Landlord\Dashboard\PlanController;
 use App\Http\Controllers\Landlord\Dashboard\RegistrationRequestController;
 use App\Http\Controllers\Landlord\Dashboard\SupplierController;
 use App\Http\Controllers\Landlord\Dashboard\TenantController;
-use App\Http\Controllers\Landlord\Dashboard\UserController;
-use App\Http\Controllers\Landlord\Home\LandingRegisterController;
 use App\Http\Controllers\Landlord\Dashboard\TenantWassimoAccountController;
+use App\Http\Controllers\Landlord\Dashboard\UserController;
+use App\Http\Controllers\Landlord\Home\LandingController;
+use App\Http\Controllers\Landlord\Home\LandingRegisterController;
 use App\Http\Controllers\Landlord\LocaleController;
 use App\Http\Controllers\Landlord\PaymentController;
 use Illuminate\Support\Facades\Route;
 
 Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
     Route::get('lang/{locale}', [LocaleController::class, 'switchLang'])->name('lang.switch');
+
+    Route::get('/', [LandingController::class, 'redirectHome']);
+
+    Route::get('/home', [LandingController::class, 'home'])->name('home');
+    Route::get('/pricing', [LandingController::class, 'pricing'])->name('pricing');
+    Route::get('/features', [LandingController::class, 'features'])->name('features');
+
     Route::get('/register', [LandingRegisterController::class, 'create'])
         ->middleware('guest')
         ->name('register');
@@ -55,10 +64,7 @@ Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
         ->middleware('auth:web')
         ->name('logout');
 
-    Route::get('/dashboard', function () {
-        return view('landlord.dashboard.index');
-    }
-    )->middleware('auth:web')->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('auth:web')->name('dashboard');
 
     Route::resource('users', UserController::class)->middleware('auth:web');
     Route::resource('tenants', TenantController::class)->middleware('auth:web');
