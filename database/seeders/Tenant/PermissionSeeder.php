@@ -3,7 +3,7 @@
 namespace Database\Seeders\Tenant;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
+use App\Models\Tenant\Permission;
 
 class PermissionSeeder extends Seeder
 {
