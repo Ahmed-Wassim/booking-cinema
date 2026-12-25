@@ -32,6 +32,14 @@ return Application::configure(basePath: dirname(__DIR__))
             return route('landlord.login');
         });
 
+        $middleware->redirectUsersTo(function ($request) {
+            if ($request->is('landlord') || $request->is('landlord/*')) {
+                return route('landlord.dashboard');
+            }
+
+            return route('landlord.dashboard');
+        });
+
         $middleware->validateCsrfTokens(except: [
             'landlord/payment/webhook',
         ]);
