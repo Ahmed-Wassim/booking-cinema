@@ -8,6 +8,7 @@ use App\Domain\Shared\Payments\Exceptions\PaymentNotConfiguredException;
 use App\Domain\Shared\Payments\Exceptions\WassimoPaymentException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use InvalidArgumentException;
 
 class WassimoPaymentClient
 {
@@ -87,37 +88,23 @@ class WassimoPaymentClient
         $exponent = self::exponentFor($currency);
 
         if (is_float($amount)) {
-            $amount = rtrim(rtrim(number_format($amount, 8, '.', ''), '0'), '.');
+            $amount = number_format($amount, $exponent, '.', '');
         }
+
         $amount = trim((string) $amount);
 
         if (! preg_match('/^\d+(\.\d+)?$/', $amount)) {
-            throw new \InvalidArgumentException("Invalid amount [{$amount}].");
+            throw new InvalidArgumentException("Invalid amount [{$amount}].");
         }
 
-        [$intPart, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
-        $minor = ltrim($intPart . str_pad(substr($fraction, 0, $exponent), $exponent, '0'), '0');
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        $fraction = rtrim($fraction, '0');
 
-        if (($fraction[$exponent] ?? '0') >= '5') {
-            for ($index = strlen($minor) - 1; $index >= 0; $index--) {
-                if ($minor[$index] !== '9') {
-                    $minor[$index]++;
-                    break;
-                }
-
-                $minor[$index] = '0';
-            }
-
-            if ($minor === '' || str_starts_with($minor, '0')) {
-                $minor = '1' . $minor;
-            }
+        if (strlen($fraction) > $exponent) {
+            throw new InvalidArgumentException("Invalid amount [{$amount}] for [{$currency}].");
         }
 
-        if ($minor === '' || strlen($minor) > 18) {
-            throw new \InvalidArgumentException('Invalid amount.');
-        }
-
-        return (int) $minor;
+        return (int) $whole * (10 ** $exponent) + (int) str_pad($fraction, $exponent, '0');
     }
 
     public static function exponentFor(string $currency): int
