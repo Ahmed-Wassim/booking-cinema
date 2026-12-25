@@ -19,6 +19,10 @@ class ShowtimeSeatResource extends JsonResource
             'reserved_until' => $this->reserved_until,
             'price'          => $this->price ?? $this->seat?->priceTier?->price,
             'currency'       => $this->currency ?? $this->seat?->priceTier?->currency,
+            'price_tier_id'  => $this->seat?->price_tier_id,
+            'price_tier'     => $this->seat?->priceTier
+                ? new PriceTierResource($this->seat->priceTier)
+                : null,
             'row'            => $this->seat?->row,
             'number'         => $this->seat?->number,
             'pos_x'          => $this->seat?->pos_x,
