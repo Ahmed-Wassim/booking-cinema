@@ -9,8 +9,8 @@
     <div class="hero-bottom">
         <p class="lede">CineBook covers the booking flow for customers and the control panel for operators.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}">Get started</a>
-            <a class="btn btn-secondary" href="{{ route('landlord.pricing') }}">See pricing</a>
+            <a class="btn btn-primary" href="{{ route('register') }}">Get started</a>
+            <a class="btn btn-secondary" href="{{ route('landing.pricing') }}">See pricing</a>
         </div>
         <div class="muted" style="font-size:14px;color:var(--muted)">Built for one cinema or a whole network.</div>
     </div>
@@ -59,7 +59,7 @@
             <p class="section-label">Ready to go</p>
             <h2>Set up a cinema in minutes.</h2>
             <p class="lede">Create the tenant, add the program, and share the booking link.</p>
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}">Create account</a>
+            <a class="btn btn-primary" href="{{ route('register') }}">Create account</a>
         </div>
     </div>
 </section>

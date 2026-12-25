@@ -9,7 +9,7 @@
     <div class="hero-bottom">
         <p class="lede">Pick a plan for your cinema. Change it when you grow.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}">Get started</a>
+            <a class="btn btn-primary" href="{{ route('register') }}">Get started</a>
         </div>
         <div style="font-size:14px;color:var(--muted)">All plans include a booking site, seat map, and online payments.</div>
     </div>
@@ -30,7 +30,7 @@
                     <li>Your cinema dashboard</li>
                     <li>{{ ucfirst($plan->billing_interval) }} billing</li>
                 </ul>
-                <a class="btn {{ $loop->iteration === 2 ? 'btn-primary' : 'btn-secondary' }}" href="{{ route('landlord.register') }}">Choose {{ $plan->name }}</a>
+                <a class="btn {{ $loop->iteration === 2 ? 'btn-primary' : 'btn-secondary' }}" href="{{ route('register', ['plan_id' => $plan->id]) }}">Choose {{ $plan->name }}</a>
             </article>
         @empty
             <article class="plan">
@@ -38,21 +38,21 @@
                 <div class="plan-price">$29 <small>/ month</small></div>
                 <p class="plan-desc">For a small cinema getting started.</p>
                 <ul><li>1 tenant</li><li>Seat map and bookings</li><li>Email support</li></ul>
-                <a class="btn btn-secondary" href="{{ route('landlord.register') }}">Choose Starter</a>
+                <a class="btn btn-secondary" href="{{ route('register') }}">Choose Starter</a>
             </article>
             <article class="plan featured">
                 <div class="plan-name">Growth</div>
                 <div class="plan-price">$79 <small>/ month</small></div>
                 <p class="plan-desc">For busy cinemas with staff.</p>
                 <ul><li>Roles and reports</li><li>Priority support</li><li>Everything in Starter</li></ul>
-                <a class="btn btn-primary" href="{{ route('landlord.register') }}">Choose Growth</a>
+                <a class="btn btn-primary" href="{{ route('register') }}">Choose Growth</a>
             </article>
             <article class="plan">
                 <div class="plan-name">Enterprise</div>
                 <div class="plan-price">$199 <small>/ month</small></div>
                 <p class="plan-desc">For several locations.</p>
                 <ul><li>Multiple locations</li><li>Onboarding</li><li>Dedicated support</li></ul>
-                <a class="btn btn-secondary" href="{{ route('landlord.register') }}">Talk to us</a>
+                <a class="btn btn-secondary" href="{{ route('register') }}">Talk to us</a>
             </article>
         @endforelse
     </div>

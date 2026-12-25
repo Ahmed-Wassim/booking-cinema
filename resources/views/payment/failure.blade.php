@@ -70,7 +70,7 @@
             <div class="icon">✕</div>
             <h1>Payment Failed</h1>
             <p>Unfortunately, we couldn't process your payment. Please ensure your card details are correct or try a different payment method.</p>
-            <a href="{{ route('landlord.payment.plans') }}" class="btn">Try Again</a>
+            <a href="{{ route('payment.plans') }}" class="btn">Try Again</a>
         </div>
     </div>
 </body>

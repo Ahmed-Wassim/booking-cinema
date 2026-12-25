@@ -38,7 +38,7 @@
                     <a href="{{ route('landlord.dashboard') }}" class="btn btn-primary">Dashboard</a>
                 @else
                     <a href="{{ route('landlord.login') }}" class="btn btn-outline">Log in</a>
-                    <a href="{{ route('landlord.register') }}" class="btn btn-primary">Get Started</a>
+                    <a href="{{ route('register') }}" class="btn btn-primary">Get Started</a>
                 @endauth
             </div>
         </div>
@@ -53,7 +53,7 @@
             <p class="hero-subtitle">The all-in-one multi-tenant platform for online ticketing, point of sale, seat
                 mapping, and audience insights. Run your theater smoothly so you can focus on the show.</p>
             <div class="hero-cta">
-                <a href="{{ route('landlord.register') }}" class="btn btn-primary btn-large">Start your free trial</a>
+                <a href="{{ route('register') }}" class="btn btn-primary btn-large">Start your free trial</a>
                 <a href="#how-it-works" class="btn btn-secondary btn-large">See How It Works</a>
             </div>
             <div class="hero-image-wrapper">
@@ -260,7 +260,7 @@
                                     <li><span class="check">✓</span> Dedicated tenant space</li>
                                 @endif
                             </ul>
-                            <a href="{{ route('landlord.register', ['plan_id' => $plan->id]) }}"
+                            <a href="{{ route('register', ['plan_id' => $plan->id]) }}"
                                 class="btn {{ $isPopular ? 'btn-primary' : 'btn-outline' }} btn-block">
                                 {{ $plan->price > 0 ? 'Start Free Trial' : 'Get Started' }}
                             </a>

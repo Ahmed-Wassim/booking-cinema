@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    @stack('head')
     <style>
         :root{--paper:#FAF8F4;--ink:#13232F;--navy:#13232F;--muted:#6C6A66;--red:#D85F4C;--line:#DDD7CE;--panel:#FFFFFF;--soft:#FBEAE7;}
         html[data-theme="dark"]{--paper:#101A22;--ink:#F2EFEA;--navy:#F2EFEA;--muted:#AAB4BC;--red:#E07A6A;--line:#2A3A46;--panel:#162530;--soft:#2A1E20;}
@@ -114,7 +115,7 @@
             <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
                 <span id="themeIcon">☾</span>
             </button>
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}" style="padding:10px 18px">Get started</a>
+            <a class="btn btn-primary" href="{{ route('register') }}" style="padding:10px 18px">Get started</a>
         </nav>
     </header>
 

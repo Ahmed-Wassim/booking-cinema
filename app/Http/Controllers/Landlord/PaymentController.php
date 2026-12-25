@@ -30,11 +30,13 @@ class PaymentController extends Controller
         $registrationId = $request->session()->get('pending_registration_id');
 
         if (! $registrationId) {
-            return redirect()->route('landlord.register')
+            return redirect()->route('register')
                 ->with('error', 'Please complete your registration first.');
         }
 
-        return view('payment.plans', compact('plans'));
+        $selectedPlanId = $request->session()->get('selected_plan_id');
+
+        return view('payment.plans', compact('plans', 'selectedPlanId'));
     }
 
     public function pay(Request $request, Plan $plan)
@@ -42,7 +44,7 @@ class PaymentController extends Controller
         $registrationId = $request->session()->get('pending_registration_id');
 
         if (! $registrationId) {
-            return redirect()->route('landlord.register')
+            return redirect()->route('register')
                 ->with('error', 'Please complete your registration first.');
         }
 
@@ -57,14 +59,14 @@ class PaymentController extends Controller
                     'plan_id' => $plan->id,
                     'amount' => $plan->price,
                     'currency' => $plan->currency ?? config('wassimo-payment.default_currency', 'AED'),
-                    'return_url' => route('landlord.payment.success'),
+                    'return_url' => route('payment.success'),
                 ])
             );
 
             $request->session()->put('current_payment_id', $result['payment_id']);
 
             if (! $result['redirect_url']) {
-                return redirect()->route('landlord.payment.plans')
+                return redirect()->route('payment.plans')
                     ->with('error', 'Payment is being processed. Please check again in a moment.');
             }
 
@@ -72,7 +74,7 @@ class PaymentController extends Controller
         } catch (\Exception $e) {
             report($e);
 
-            return redirect()->route('landlord.payment.plans')
+            return redirect()->route('payment.plans')
                 ->with('error', 'Could not initiate payment. Please try again.');
         }
     }

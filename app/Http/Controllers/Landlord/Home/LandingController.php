@@ -22,7 +22,7 @@ class LandingController extends Controller
 
     public function redirectHome()
     {
-        return redirect()->route('landlord.home');
+        return redirect()->route('landing');
     }
 
     public function home(): View

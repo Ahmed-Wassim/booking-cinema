@@ -110,6 +110,32 @@
             </a>
         </li>
         @endcan
+
+        @can('viewAny', \App\Models\Template::class)
+        <li class="nav-item">
+            <a href="{{ route('landlord.templates.index') }}" class="nav-link {{ request()->routeIs('landlord.templates.*') ? 'active' : '' }}">
+                <i class="bi bi-palette-fill nav-icon"></i>
+                <span>Templates</span>
+            </a>
+        </li>
+        @endcan
+
+        @can('viewAny', \App\Models\TenantThemeChangeRequest::class)
+        @php
+            $pendingThemeRequests = \App\Models\TenantThemeChangeRequest::query()
+                ->where('status', \App\Domain\Landlord\Enums\ThemeChangeRequestStatusEnum::PENDING->value)
+                ->count();
+        @endphp
+        <li class="nav-item">
+            <a href="{{ route('landlord.theme-change-requests.index') }}" class="nav-link {{ request()->routeIs('landlord.theme-change-requests.*') ? 'active' : '' }}">
+                <i class="bi bi-arrow-left-right nav-icon"></i>
+                <span>Theme Requests</span>
+                @if($pendingThemeRequests > 0)
+                    <span class="badge bg-warning text-dark ms-auto">{{ $pendingThemeRequests }}</span>
+                @endif
+            </a>
+        </li>
+        @endcan
     </ul>
 </nav>
 

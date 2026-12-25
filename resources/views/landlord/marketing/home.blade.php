@@ -9,8 +9,8 @@
     <div class="hero-bottom">
         <p class="lede">Give your cinema its own booking site. Set up your halls and showtimes, let customers pick seats, and take payments online.</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}">Start with a demo</a>
-            <a class="btn btn-secondary" href="{{ route('landlord.pricing') }}">See plans</a>
+            <a class="btn btn-primary" href="{{ route('register') }}">Start with a demo</a>
+            <a class="btn btn-secondary" href="{{ route('landing.pricing') }}">See plans</a>
         </div>
         <ul style="list-style:none;margin:0;padding:0">
             <li style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px">One domain per cinema</li>
@@ -53,7 +53,7 @@
             <p class="section-label">Built around the cinema floor</p>
             <h2>The booking flow matches how people choose seats.</h2>
             <p class="lede">Customers browse movies, pick a showtime, choose seats from the hall map, and pay. The cinema gets a clear record of every booking.</p>
-            <a class="btn btn-secondary" href="{{ route('landlord.features') }}">See features</a>
+            <a class="btn btn-secondary" href="{{ route('landing.features') }}">See features</a>
         </div>
     </div>
 </section>
@@ -100,7 +100,7 @@
 
     <div class="joy-banner">
         <p><strong>Simple for customers. Calm for operators.</strong><br><span style="color:var(--muted)">One platform, from first click to the final credits.</span></p>
-        <a class="btn btn-primary" href="{{ route('landlord.register') }}">Start the journey</a>
+        <a class="btn btn-primary" href="{{ route('register') }}">Start the journey</a>
     </div>
 </section>
 
@@ -122,7 +122,7 @@
             <p>Create your account, choose a plan, and let customers book from your own cinema site.</p>
         </div>
         <div>
-            <a class="btn btn-primary" href="{{ route('landlord.register') }}">Create account</a>
+            <a class="btn btn-primary" href="{{ route('register') }}">Create account</a>
         </div>
     </div>
 </section>
