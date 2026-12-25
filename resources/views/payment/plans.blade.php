@@ -14,8 +14,7 @@
         .payment-message.error { border-left: 3px solid var(--red); }
         .payment-message.success { border-left: 3px solid #56815e; }
         .payment-plan-selected { color: var(--red); font-size: 13px; }
-        .payment-plan-form { margin-top: auto; }
-        .payment-plan-form .btn { width: 100%; text-align: center; }
+        .payment-plan-action { display: block; margin-top: auto; text-align: center; }
     </style>
 
     <section class="hero">
@@ -59,12 +58,10 @@
                         @endforeach
                     </ul>
 
-                    <form class="payment-plan-form" action="{{ route('payment.pay', $plan) }}" method="POST">
-                        @csrf
-                        <button type="submit" class="btn {{ $isSelected ? 'btn-primary' : 'btn-secondary' }}">
-                            {{ $isSelected ? 'Continue to payment' : 'Choose this plan' }}
-                        </button>
-                    </form>
+                    <a class="btn {{ $isSelected ? 'btn-primary' : 'btn-secondary' }} payment-plan-action"
+                       href="{{ route('payment.confirm', $plan) }}">
+                        {{ $isSelected ? 'Review price' : 'Choose this plan' }}
+                    </a>
                 </article>
             @endforeach
         </div>

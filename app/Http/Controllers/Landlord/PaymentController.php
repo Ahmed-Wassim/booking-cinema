@@ -6,11 +6,14 @@ use App\Domain\Landlord\Dashboard\Web\Payment\DTO\PaymentDTO;
 use App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository;
 use App\Domain\Landlord\Dashboard\Web\Payment\Services\Interfaces\IPaymentService;
 use App\Domain\Landlord\Dashboard\Web\Plan\Services\Interfaces\IPlanService;
+use App\Domain\Landlord\Enums\PaymentStatusEnum;
 use App\Domain\Shared\Payments\WassimoClientFactory;
 use App\Domain\Shared\Payments\WassimoWebhookVerifier;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Models\Payment;
 use App\Models\WassimoWebhookEvent;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -39,6 +42,18 @@ class PaymentController extends Controller
         return view('payment.plans', compact('plans', 'selectedPlanId'));
     }
 
+    public function confirm(Request $request, Plan $plan)
+    {
+        if (! $request->session()->get('pending_registration_id')) {
+            return redirect()->route('register')
+                ->with('error', 'Please complete your registration first.');
+        }
+
+        $request->session()->put('confirmed_plan_id', $plan->id);
+
+        return view('payment.confirm', compact('plan'));
+    }
+
     public function pay(Request $request, Plan $plan)
     {
         $registrationId = $request->session()->get('pending_registration_id');
@@ -46,6 +61,10 @@ class PaymentController extends Controller
         if (! $registrationId) {
             return redirect()->route('register')
                 ->with('error', 'Please complete your registration first.');
+        }
+
+        if ((int) $request->session()->pull('confirmed_plan_id') !== (int) $plan->id) {
+            return redirect()->route('payment.confirm', $plan);
         }
 
         $registrationRequest = $this->registrationRequestRepository->findOrFail($registrationId);
@@ -67,7 +86,7 @@ class PaymentController extends Controller
 
             if (! $result['redirect_url']) {
                 return redirect()->route('payment.plans')
-                    ->with('error', 'Payment is being processed. Please check again in a moment.');
+                    ->with('error', 'The payment provider did not return a checkout link, so checkout could not open. Check your Fawaterak account before trying again.');
             }
 
             return redirect()->away($result['redirect_url']);
@@ -139,20 +158,61 @@ class PaymentController extends Controller
 
     public function success(Request $request)
     {
-        $payment = \App\Models\Payment::find($request->session()->pull('current_payment_id'));
-        $request->session()->forget(['pending_tenant_id', 'pending_tenant_name', 'pending_tenant_email']);
+        $payment = $this->currentPayment($request);
 
-        if (! $payment || $payment->status !== \App\Domain\Landlord\Enums\PaymentStatusEnum::PAID) {
-            return view('payment.failure', ['tenantId' => null]);
+        if (! $payment) {
+            return view('payment.processing');
         }
 
-        return view('payment.success');
+        if ($payment->status === PaymentStatusEnum::PAID) {
+            $request->session()->forget('current_payment_id');
+
+            return view('payment.success');
+        }
+
+        if ($payment->status === PaymentStatusEnum::FAILED) {
+            $request->session()->forget('current_payment_id');
+
+            return view('payment.failure');
+        }
+
+        return view('payment.processing');
+    }
+
+    public function status(Request $request): JsonResponse
+    {
+        $payment = $this->currentPayment($request);
+
+        if ($payment?->status === PaymentStatusEnum::PENDING) {
+            try {
+                $this->paymentService->syncStatus($payment);
+                $payment->refresh();
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return response()->json([
+            'status' => match ($payment?->status) {
+                PaymentStatusEnum::PAID => 'success',
+                PaymentStatusEnum::FAILED => 'failed',
+                default => 'pending',
+            },
+        ]);
     }
 
     public function failure(Request $request)
     {
-        $tenantId = $request->session()->get('pending_tenant_id');
+        return view('payment.failure');
+    }
 
-        return view('payment.failure', compact('tenantId'));
+    private function currentPayment(Request $request): ?Payment
+    {
+        $payment = Payment::find($request->session()->get('current_payment_id'));
+        $registrationId = $request->session()->get('pending_registration_id');
+
+        return $payment ?? ($registrationId
+            ? Payment::query()->where('registration_request_id', $registrationId)->latest('id')->first()
+            : null);
     }
 }
