@@ -1,0 +1,33 @@
+FROM php:8.3-fpm AS app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl git libmagickwand-dev libpng-dev libpq-dev libzip-dev supervisor unzip \
+    && docker-php-ext-install pdo_pgsql pgsql zip gd \
+    && pecl install imagick redis \
+    && docker-php-ext-enable imagick redis \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+COPY . .
+
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/public bootstrap/cache \
+    && composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+COPY docker/php/www.conf /usr/local/etc/php-fpm.d/www.conf
+COPY docker/php/php.prod.ini /usr/local/etc/php/conf.d/production.ini
+COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker/start.sh /usr/local/bin/start.sh
+RUN chmod +x /usr/local/bin/start.sh
+
+EXPOSE 9000
+CMD ["/usr/local/bin/start.sh"]
+
+FROM nginx:alpine AS web
+COPY docker/nginx/conf.d/app.prod.conf /etc/nginx/conf.d/default.conf
+COPY public/ /var/www/html/public/
+RUN mkdir -p /var/www/html/storage/app/public \
+    && ln -s /var/www/html/storage/app/public /var/www/html/public/storage
+EXPOSE 80

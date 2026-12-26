@@ -4,7 +4,7 @@ set -e
 cd /var/www/html
 
 # Ensure required directories and files exist
-mkdir -p storage/framework/{sessions,views,cache}
+mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache
 mkdir -p storage/logs bootstrap/cache
 touch storage/logs/laravel.log
 

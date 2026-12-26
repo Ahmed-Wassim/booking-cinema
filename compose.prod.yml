@@ -1,0 +1,37 @@
+services:
+  cinema-php:
+    image: ${CINEMA_PHP_IMAGE:?Set CINEMA_PHP_IMAGE to the SHA-tagged PHP image}
+    container_name: cinema-php
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: false
+    volumes:
+      - cinema-storage:/var/www/html/storage/app/public
+    networks:
+      - cinema-internal
+      - cinema-db
+
+  cinema-web:
+    image: ${CINEMA_WEB_IMAGE:?Set CINEMA_WEB_IMAGE to the SHA-tagged Nginx image}
+    container_name: cinema-web
+    restart: unless-stopped
+    depends_on:
+      - cinema-php
+    volumes:
+      - cinema-storage:/var/www/html/storage/app/public:ro
+    networks:
+      - proxy
+      - cinema-internal
+
+volumes:
+  cinema-storage:
+
+networks:
+  proxy:
+    external: true
+  cinema-internal:
+    external: true
+  cinema-db:
+    external: true
