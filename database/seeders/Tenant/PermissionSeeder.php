@@ -4,6 +4,7 @@ namespace Database\Seeders\Tenant;
 
 use Illuminate\Database\Seeder;
 use App\Models\Tenant\Permission;
+use App\Models\Tenant\Role;
 
 class PermissionSeeder extends Seeder
 {
@@ -22,5 +23,12 @@ class PermissionSeeder extends Seeder
                 ]);
             }
         }
+
+        $adminRole = Role::firstOrCreate([
+            'name' => 'admin',
+            'guard_name' => 'tenant',
+        ]);
+
+        $adminRole->syncPermissions(Permission::all());
     }
 }
