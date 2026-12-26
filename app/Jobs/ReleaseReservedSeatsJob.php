@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\Tenant\ShowtimeSeatStatus;
+use App\Models\Tenant;
 use App\Models\Tenant\ShowtimeSeat;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,15 +29,19 @@ class ReleaseReservedSeatsJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $releasedCount = ShowtimeSeat::where('status', ShowtimeSeatStatus::RESERVED->value)
-            ->where('reserved_until', '<', now())
-            ->update([
-                'status' => ShowtimeSeatStatus::AVAILABLE->value,
-                'reserved_until' => null,
-            ]);
+        Tenant::query()->each(function (Tenant $tenant): void {
+            $tenant->run(function (): void {
+                $releasedCount = ShowtimeSeat::where('status', ShowtimeSeatStatus::RESERVED->value)
+                    ->where('reserved_until', '<', now())
+                    ->update([
+                        'status' => ShowtimeSeatStatus::AVAILABLE->value,
+                        'reserved_until' => null,
+                    ]);
 
-        if ($releasedCount > 0) {
-            Log::info("Released $releasedCount expired reserved seats.");
-        }
+                if ($releasedCount > 0) {
+                    Log::info("Released $releasedCount expired reserved seats.");
+                }
+            });
+        });
     }
 }
