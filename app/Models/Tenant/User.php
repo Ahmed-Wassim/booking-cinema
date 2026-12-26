@@ -101,6 +101,10 @@ class User extends Authenticatable implements JWTSubject
             $abilities = array_unique(array_merge($abilities, $allPermissions));
         }
 
+        if ($this->hasRole('admin') || $this->hasRole('super-admin')) {
+            $abilities[] = 'payment-settings-manage';
+        }
+
         return $abilities;
     }
 }

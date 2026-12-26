@@ -12,7 +12,6 @@ use App\Http\Controllers\Landlord\Dashboard\RegistrationRequestController;
 use App\Http\Controllers\Landlord\Dashboard\SupplierController;
 use App\Http\Controllers\Landlord\Dashboard\TemplateController;
 use App\Http\Controllers\Landlord\Dashboard\TenantController;
-use App\Http\Controllers\Landlord\Dashboard\TenantWassimoAccountController;
 use App\Http\Controllers\Landlord\Dashboard\ThemeChangeRequestController;
 use App\Http\Controllers\Landlord\Dashboard\UserController;
 use App\Http\Controllers\Landlord\LocaleController;
@@ -60,8 +59,6 @@ Route::domain(env('LANDLORD_DOMAIN'))->group(function () {
 
     Route::resource('users', UserController::class)->middleware('auth:web');
     Route::resource('tenants', TenantController::class)->middleware('auth:web');
-    Route::get('tenants/{tenant}/wassimo-account', [TenantWassimoAccountController::class, 'edit'])->middleware('auth:web')->name('tenants.wassimo-account.edit');
-    Route::put('tenants/{tenant}/wassimo-account', [TenantWassimoAccountController::class, 'update'])->middleware('auth:web')->name('tenants.wassimo-account.update');
     Route::resource('plans', PlanController::class)->middleware('auth:web');
     Route::resource('payments', AdminPaymentController::class)->only(['index', 'show'])->middleware('auth:web');
     Route::get('suppliers', [SupplierController::class, 'index'])->middleware('auth:web')->name('suppliers.index');

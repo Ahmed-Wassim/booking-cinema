@@ -15,7 +15,6 @@ class TenantWassimoAccount extends Model
 
     protected $fillable = [
         'tenant_id',
-        'environment',
         'api_token',
         'webhook_secret',
         'provider_account_id',
@@ -23,6 +22,8 @@ class TenantWassimoAccount extends Model
         'supported_currencies',
         'supported_methods',
         'status',
+        'connection_tested_at',
+        'webhook_tested_at',
     ];
 
     protected $hidden = [

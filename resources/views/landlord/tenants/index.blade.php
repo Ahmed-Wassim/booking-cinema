@@ -90,12 +90,6 @@
                                 </td>
                                 <td class="text-end">
                                     @can('update', $tenant)
-                                    <a href="{{ route('landlord.tenants.wassimo-account.edit', $tenant->id) }}" class="btn btn-sm btn-outline-primary" title="Wassimo payments">
-                                        <i class="bi bi-wallet2"></i>
-                                    </a>
-                                    @endcan
-
-                                    @can('update', $tenant)
                                     <a href="{{ route('landlord.tenants.edit', $tenant->id) }}" class="btn btn-sm btn-warning">
                                         <i class="bi bi-pencil-square"></i>
                                     </a>

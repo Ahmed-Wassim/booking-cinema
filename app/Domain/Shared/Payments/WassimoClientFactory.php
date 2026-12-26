@@ -33,6 +33,11 @@ class WassimoClientFactory
         return $this->make((string) $account->api_token);
     }
 
+    public function forTenantToken(string $token): WassimoPaymentClient
+    {
+        return $this->make($token);
+    }
+
     public function currentTenantAccount(): ?TenantWassimoAccount
     {
         if (! tenancy()->initialized || ! tenant()) {

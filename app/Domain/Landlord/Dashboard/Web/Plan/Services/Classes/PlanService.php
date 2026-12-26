@@ -26,6 +26,7 @@ class PlanService implements IPlanService
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'price' => $data['price'],
+                'currency' => $data['currency'],
                 'billing_interval' => $data['billing_interval'],
             ]);
 
@@ -52,6 +53,7 @@ class PlanService implements IPlanService
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'price' => $data['price'],
+                'currency' => $data['currency'],
                 'billing_interval' => $data['billing_interval'],
             ], ['id' => $id]);
 
