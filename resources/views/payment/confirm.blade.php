@@ -2,6 +2,21 @@
 
 @section('title', 'Review your plan')
 
+@push('head')
+    <style>
+        .section.payment-confirm { max-width: 680px; margin: 0 auto; padding: 24px 0 52px; border-bottom: 0; }
+        .payment-confirm .plan { padding: 36px; }
+        .payment-confirm .section-label { margin-top: 28px; margin-bottom: 8px; }
+        .payment-confirm .plan-price { font-size: clamp(38px, 7vw, 52px); }
+        .payment-confirm form { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+        @media (max-width: 600px) {
+            .section.payment-confirm { padding-top: 16px; }
+            .payment-confirm .plan { padding: 24px; }
+            .payment-confirm form .btn { width: 100%; text-align: center; }
+        }
+    </style>
+@endpush
+
 @section('content')
     <section class="hero">
         <p class="eyebrow">Registration · Review before payment</p>
@@ -9,7 +24,7 @@
         <p class="lede">Confirm the amount before continuing to the payment provider.</p>
     </section>
 
-    <section class="section" style="border-bottom:0;padding-top:24px;max-width:680px">
+    <section class="section payment-confirm">
         <article class="plan featured">
             <div class="plan-name">{{ $plan->name }}</div>
             @if ($plan->description)
