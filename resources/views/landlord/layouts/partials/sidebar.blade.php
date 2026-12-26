@@ -3,7 +3,7 @@
         <div class="brand-icon">
             <i class="bi bi-film"></i>
         </div>
-        <span class="brand-name">CineBook</span>
+        <span class="brand-name">{{ config('app.name') }}</span>
     </a>
     <button class="sidebar-toggle-btn d-lg-none" id="sidebarClose">
         <i class="bi bi-x-lg"></i>
@@ -49,6 +49,9 @@
             <a href="{{ route('landlord.registration-requests.index') }}" class="nav-link {{ request()->routeIs('landlord.registration-requests.*') ? 'active' : '' }}">
                 <i class="bi bi-person-lines-fill nav-icon"></i>
                 <span>{{ __('landlord.Registration Requests') }}</span>
+                @if ($pendingRegistrationRequestsCount > 0)
+                    <span class="nav-badge">{{ $pendingRegistrationRequestsCount }}</span>
+                @endif
             </a>
         </li>
         @endcan
@@ -121,17 +124,12 @@
         @endcan
 
         @can('viewAny', \App\Models\TenantThemeChangeRequest::class)
-        @php
-            $pendingThemeRequests = \App\Models\TenantThemeChangeRequest::query()
-                ->where('status', \App\Domain\Landlord\Enums\ThemeChangeRequestStatusEnum::PENDING->value)
-                ->count();
-        @endphp
         <li class="nav-item">
             <a href="{{ route('landlord.theme-change-requests.index') }}" class="nav-link {{ request()->routeIs('landlord.theme-change-requests.*') ? 'active' : '' }}">
                 <i class="bi bi-arrow-left-right nav-icon"></i>
                 <span>Theme Requests</span>
-                @if($pendingThemeRequests > 0)
-                    <span class="badge bg-warning text-dark ms-auto">{{ $pendingThemeRequests }}</span>
+                @if($pendingThemeRequestsCount > 0)
+                    <span class="nav-badge">{{ $pendingThemeRequestsCount }}</span>
                 @endif
             </a>
         </li>

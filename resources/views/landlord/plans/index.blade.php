@@ -22,7 +22,7 @@
                         <h2 class="plan-name">{{ $plan->name }}</h2>
                         <div class="plan-meta">{{ $plan->description ?: 'A clear plan for cinema operators.' }}</div>
                     </div>
-                    <span class="badge text-bg-light border text-capitalize">{{ $plan->billing_interval }}</span>
+                    <span class="plan-interval-badge">{{ $plan->billing_interval }}</span>
                 </div>
 
                 <div class="plan-price">

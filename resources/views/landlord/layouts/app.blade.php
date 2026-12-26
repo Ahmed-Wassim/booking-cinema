@@ -2,6 +2,12 @@
     $locale = app()->getLocale();
     $isRtl  = in_array($locale, ['ar']);
     $dir    = $isRtl ? 'rtl' : 'ltr';
+    $pendingRegistrationRequestsCount = \App\Models\RegistrationRequest::query()
+        ->where('status', \App\Domain\Landlord\Enums\RegistrationRequestStatusEnum::PENDING->value)
+        ->count();
+    $pendingThemeRequestsCount = \App\Models\TenantThemeChangeRequest::query()
+        ->where('status', \App\Domain\Landlord\Enums\ThemeChangeRequestStatusEnum::PENDING->value)
+        ->count();
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', $locale) }}" dir="{{ $dir }}">
@@ -49,15 +55,12 @@
             @include('landlord.layouts.partials.header')
         </header>
 
-        @php
-            $pendingThemeRequestsCount = \App\Models\TenantThemeChangeRequest::query()
-                ->where('status', \App\Domain\Landlord\Enums\ThemeChangeRequestStatusEnum::PENDING->value)
-                ->count();
-        @endphp
-
         <nav class="board-nav" id="boardNav">
             <a href="{{ route('landlord.tenants.index') }}" class="{{ request()->routeIs('landlord.tenants.*') ? 'active' : '' }}">{{ __('landlord.Tenants') }}</a>
-            <a href="{{ route('landlord.registration-requests.index') }}" class="{{ request()->routeIs('landlord.registration-requests.*') ? 'active' : '' }}">{{ __('landlord.Registration Requests') }}</a>
+            <a href="{{ route('landlord.registration-requests.index') }}" class="{{ request()->routeIs('landlord.registration-requests.*') ? 'active' : '' }}">
+                {{ __('landlord.Registration Requests') }}
+                @if ($pendingRegistrationRequestsCount > 0)<span class="nav-badge">{{ $pendingRegistrationRequestsCount }}</span>@endif
+            </a>
             <a href="{{ route('landlord.plans.index') }}" class="{{ request()->routeIs('landlord.plans.*') ? 'active' : '' }}">{{ __('landlord.Plans') }}</a>
             <a href="{{ route('landlord.payments.index') }}" class="{{ request()->routeIs('landlord.payments.*') ? 'active' : '' }}">{{ __('landlord.Payments') ?? 'Payments' }}</a>
             <a href="{{ route('landlord.users.index') }}" class="{{ request()->routeIs('landlord.users.*') ? 'active' : '' }}">{{ __('landlord.Users') }}</a>
@@ -86,11 +89,11 @@
 
             <div class="board-shell">
                 <aside class="board-aside">
-                    <h3>CineBook</h3>
+                    <h3>{{ config('app.name') }}</h3>
                     <p>{{ __('landlord.Landlord control room') ?? 'Landlord control room' }}</p>
                     <div class="meta"><span>{{ __('landlord.Tenants') }}</span><span>{{ request()->routeIs('landlord.tenants.*') ? '●' : '' }}</span></div>
                     <div class="meta"><span>{{ __('landlord.Plans') }}</span><span>{{ request()->routeIs('landlord.plans.*') ? '●' : '' }}</span></div>
-                    <div class="meta"><span>{{ __('landlord.Registration Requests') }}</span><span>{{ request()->routeIs('landlord.registration-requests.*') ? '●' : '' }}</span></div>
+                    <div class="meta"><span>{{ __('landlord.Registration Requests') }}</span><span>{{ $pendingRegistrationRequestsCount ?: (request()->routeIs('landlord.registration-requests.*') ? '●' : '') }}</span></div>
                     <div class="meta"><span>{{ __('landlord.Payments') ?? 'Payments' }}</span><span>{{ request()->routeIs('landlord.payments.*') ? '●' : '' }}</span></div>
                     <div class="meta"><span>{{ __('landlord.Users') }}</span><span>{{ request()->routeIs('landlord.users.*') ? '●' : '' }}</span></div>
                     @can('viewAny', \App\Models\Template::class)
