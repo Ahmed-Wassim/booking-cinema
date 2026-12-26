@@ -97,14 +97,12 @@ class WassimoPaymentClient
             throw new InvalidArgumentException("Invalid amount [{$amount}].");
         }
 
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
-        $fraction = rtrim($fraction, '0');
-
-        if (strlen($fraction) > $exponent) {
-            throw new InvalidArgumentException("Invalid amount [{$amount}] for [{$currency}].");
+        $minorUnits = (int) (round((float) $amount, $exponent, PHP_ROUND_HALF_UP) * (10 ** $exponent));
+        if ($minorUnits < 1) {
+            throw new InvalidArgumentException("Invalid amount [{$amount}].");
         }
 
-        return (int) $whole * (10 ** $exponent) + (int) str_pad($fraction, $exponent, '0');
+        return $minorUnits;
     }
 
     public static function exponentFor(string $currency): int

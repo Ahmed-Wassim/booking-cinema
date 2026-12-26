@@ -45,8 +45,7 @@ class ShowtimeService implements IShowtimeService
         $runtime = $tenantMovie->runtime ?? 120; // fallback to 120 min if unknown
         $endTime = $start->copy()->addMinutes($runtime);
 
-        DB::beginTransaction();
-        try {
+        return DB::transaction(function () use ($tenantMovie, $hallId, $start, $endTime, $priceTierId) {
             $showtime = $this->showtimeRepository->create([
                 'movie_id' => $tenantMovie->id,
                 'hall_id' => $hallId,
@@ -74,13 +73,8 @@ class ShowtimeService implements IShowtimeService
                 $this->showtimeSeatRepository->createMany($seatsData);
             }
 
-            DB::commit();
-
             return $showtime;
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 
     public function listAllShowtimes(): LengthAwarePaginator
@@ -112,8 +106,7 @@ class ShowtimeService implements IShowtimeService
 
     public function reserveSeats(int $showtimeId, array $seatIds): array
     {
-        DB::beginTransaction();
-        try {
+        return DB::transaction(function () use ($showtimeId, $seatIds) {
             $seats = $this->showtimeSeatRepository->prepareQuery(
                 conditions: ['showtime_id' => $showtimeId]
             )->whereIn('id', $seatIds)
@@ -146,16 +139,11 @@ class ShowtimeService implements IShowtimeService
                 conditions: ['showtime_id' => $showtimeId]
             );
 
-            DB::commit();
-
             return [
                 'status' => 'success',
                 'message' => 'Seats reserved successfully.',
                 'reserved_until' => $reservedUntil,
             ];
-        } catch (Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 }

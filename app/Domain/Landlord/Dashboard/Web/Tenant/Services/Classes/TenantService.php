@@ -6,7 +6,7 @@ namespace App\Domain\Landlord\Dashboard\Web\Tenant\Services\Classes;
 
 use App\Domain\Landlord\Dashboard\Web\Tenant\Repositories\Interfaces\ITenantRepository;
 use App\Domain\Landlord\Dashboard\Web\Tenant\Services\Interfaces\ITenantService;
-use Exception;
+use Illuminate\Support\Facades\DB;
 
 class TenantService implements ITenantService
 {
@@ -23,36 +23,30 @@ class TenantService implements ITenantService
 
     public function storeTenant(array $data)
     {
-        try {
-            $tenant = $this->tenantRepository->create([
-                'id' => $data['id'],
-                'company_name' => $data['company_name'],
-                'template_id' => $data['template_id'],
-                'template_palette_id' => $data['template_palette_id'],
-            ]);
+        $tenant = $this->tenantRepository->create([
+            'id' => $data['id'],
+            'company_name' => $data['company_name'],
+            'template_id' => $data['template_id'],
+            'template_palette_id' => $data['template_palette_id'],
+        ]);
 
-            $tenant->domains()->create([
-                'domain' => $data['domain'],
-            ]);
+        $tenant->domains()->create(['domain' => $data['domain']]);
 
-            if (isset($data['plan_id'])) {
-                $subscriptionData = [
-                    'plan_id' => $data['plan_id'],
-                    'start_date' => now(),
-                    'status' => 'active',
-                ];
+        if (isset($data['plan_id'])) {
+            $subscriptionData = [
+                'plan_id' => $data['plan_id'],
+                'start_date' => now(),
+                'status' => 'active',
+            ];
 
-                if (isset($data['payment_id'])) {
-                    $subscriptionData['payment_id'] = $data['payment_id'];
-                }
-
-                $tenant->subscriptions()->create($subscriptionData);
+            if (isset($data['payment_id'])) {
+                $subscriptionData['payment_id'] = $data['payment_id'];
             }
 
-            return $tenant;
-        } catch (Exception $e) {
-            throw $e;
+            $tenant->subscriptions()->create($subscriptionData);
         }
+
+        return $tenant;
     }
 
     public function editTenant(string $id)
@@ -62,7 +56,7 @@ class TenantService implements ITenantService
 
     public function updateTenant(array $data, string $id)
     {
-        try {
+        return DB::connection('central')->transaction(function () use ($data, $id) {
             $tenant = $this->tenantRepository->update([
                 'id' => $data['id'],
                 'company_name' => $data['company_name'],
@@ -88,9 +82,7 @@ class TenantService implements ITenantService
             }
 
             return $tenant;
-        } catch (Exception $e) {
-            throw $e;
-        }
+        });
     }
 
     public function deleteTenant(string $id)

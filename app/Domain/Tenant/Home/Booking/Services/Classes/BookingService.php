@@ -26,10 +26,8 @@ class BookingService implements IBookingService
 
     public function createBooking(array $data): Booking
     {
-        DB::beginTransaction();
-
-        try {
-            $booking = app(Pipeline::class)
+        return DB::transaction(function () use ($data) {
+            return app(Pipeline::class)
                 ->send($data)
                 ->through([
                     CheckSeatAvailability::class,
@@ -40,43 +38,27 @@ class BookingService implements IBookingService
                     CreateBookingRecord::class,
                 ])
                 ->then(fn (array $data) => $data['booking']);
-
-            DB::commit();
-
-            return $booking;
-
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 
     public function confirmBookingPayment(int $bookingId): Booking
     {
-        DB::beginTransaction();
-        $booking = $this->bookingRepository->firstOrFail([
-            'id' => $bookingId,
-        ]);
+        return DB::transaction(function () use ($bookingId) {
+            $booking = $this->bookingRepository->firstOrFail(['id' => $bookingId]);
 
-        if ($booking->status !== BookingStatus::PENDING) {
-            throw new \Exception('Invalid booking state');
-        }
+            if ($booking->status !== BookingStatus::PENDING) {
+                throw new \InvalidArgumentException('Invalid booking state.');
+            }
 
-        $booking->update([
-            'status' => BookingStatus::PAID->value,
-        ]);
+            $booking->update(['status' => BookingStatus::PAID->value]);
+            event(new BookingConfirmed($booking));
 
-        event(new BookingConfirmed($booking));
-
-        DB::commit();
-
-        return $booking;
+            return $booking;
+        });
     }
 
     public function findBooking(int $id): Booking
     {
-
-
         return $this->bookingRepository->firstOrFail(
             conditions: ['id' => $id],
             relations: [

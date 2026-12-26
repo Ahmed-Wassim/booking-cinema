@@ -24,23 +24,20 @@ readonly class RoleService implements IRoleService
     public function storeRole(array $data): Model
     {
         try {
-            DB::beginTransaction();
+            return DB::transaction(function () use ($data) {
+                /** @var Role $role */
+                $role = Role::create([
+                    'name' => $data['name'],
+                    'guard_name' => $data['guard_name'],
+                ]);
 
-            /** @var Role $role */
-            $role = Role::create([
-                'name' => $data['name'],
-                'guard_name' => $data['guard_name'],
-            ]);
+                if (!empty($data['permissions'])) {
+                    $role->syncPermissions($data['permissions']);
+                }
 
-            if (!empty($data['permissions'])) {
-                $role->syncPermissions($data['permissions']);
-            }
-
-            DB::commit();
-
-            return $role;
+                return $role;
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
             throw ValidationException::withMessages(['error' => 'Failed to create role: ' . $e->getMessage()]);
         }
     }
@@ -56,24 +53,21 @@ readonly class RoleService implements IRoleService
     public function updateRole(array $data, string $id): Model
     {
         try {
-            DB::beginTransaction();
+            return DB::transaction(function () use ($data, $id) {
+                $role = Role::findOrFail((int) $id);
 
-            $role = Role::findOrFail((int) $id);
+                $role->update([
+                    'name' => $data['name'],
+                    'guard_name' => $data['guard_name'] ?? 'tenant',
+                ]);
 
-            $role->update([
-                'name' => $data['name'],
-                'guard_name' => $data['guard_name'] ?? 'tenant',
-            ]);
+                if (isset($data['permissions'])) {
+                    $role->syncPermissions($data['permissions']);
+                }
 
-            if (isset($data['permissions'])) {
-                $role->syncPermissions($data['permissions']);
-            }
-
-            DB::commit();
-
-            return $role;
+                return $role;
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
             throw ValidationException::withMessages(['error' => 'Failed to update role: ' . $e->getMessage()]);
         }
     }

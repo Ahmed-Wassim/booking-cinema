@@ -21,26 +21,20 @@ class PlanService implements IPlanService
 
     public function storePlan(array $data): Model
     {
-        DB::beginTransaction();
-        $plan = $this->planRepository->create([
-            'name' => $data['name'],
-            'description' => $data['description'] ?? null,
-            'price' => $data['price'],
-            'billing_interval' => $data['billing_interval'],
-        ]);
+        return DB::transaction(function () use ($data) {
+            $plan = $this->planRepository->create([
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'price' => $data['price'],
+                'billing_interval' => $data['billing_interval'],
+            ]);
 
-        if (isset($data['features']) && is_array($data['features'])) {
-            foreach ($data['features'] as $featureData) {
-                $plan->features()->create([
-                    'feature_key' => $featureData['feature_key'],
-                    'feature_value' => $featureData['feature_value'],
-                ]);
+            foreach ($data['features'] ?? [] as $featureData) {
+                $plan->features()->create($featureData);
             }
-        }
 
-        DB::commit();
-
-        return $plan;
+            return $plan;
+        });
     }
 
     public function editPlan(string|int $id): Model
@@ -53,35 +47,25 @@ class PlanService implements IPlanService
 
     public function updatePlan(array $data, string|int $id): Model
     {
-        DB::beginTransaction();
-        $plan = $this->planRepository->update([
-            'name' => $data['name'],
-            'description' => $data['description'] ?? null,
-            'price' => $data['price'],
-            'billing_interval' => $data['billing_interval'],
-        ], ['id' => $id]);
+        return DB::transaction(function () use ($data, $id) {
+            $plan = $this->planRepository->update([
+                'name' => $data['name'],
+                'description' => $data['description'] ?? null,
+                'price' => $data['price'],
+                'billing_interval' => $data['billing_interval'],
+            ], ['id' => $id]);
 
-        // Sync features
-        $plan->features()->delete();
-        if (isset($data['features']) && is_array($data['features'])) {
-            foreach ($data['features'] as $featureData) {
-                $plan->features()->create([
-                    'feature_key' => $featureData['feature_key'],
-                    'feature_value' => $featureData['feature_value'],
-                ]);
+            $plan->features()->delete();
+            foreach ($data['features'] ?? [] as $featureData) {
+                $plan->features()->create($featureData);
             }
-        }
-        DB::commit();
 
-        return $plan;
+            return $plan;
+        });
     }
 
     public function deletePlan(string|int $id): bool
     {
-        DB::beginTransaction();
-        $this->planRepository->delete(['id' => $id]);
-        DB::commit();
-
-        return true;
+        return DB::transaction(fn () => $this->planRepository->delete(['id' => $id]));
     }
 }

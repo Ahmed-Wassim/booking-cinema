@@ -26,23 +26,20 @@ class UserService implements IUserService
     public function storeUser(array $data): Model
     {
         try {
-            DB::beginTransaction();
+            return DB::transaction(function () use ($data) {
+                if (isset($data['password'])) {
+                    $data['password'] = Hash::make($data['password']);
+                }
 
-            if (isset($data['password'])) {
-                $data['password'] = Hash::make($data['password']);
-            }
+                $user = $this->userRepository->create($data);
 
-            $user = $this->userRepository->create($data);
+                if (isset($data['roles'])) {
+                    $user->syncRoles($data['roles']);
+                }
 
-            if (isset($data['roles'])) {
-                $user->syncRoles($data['roles']);
-            }
-
-            DB::commit();
-
-            return $user;
+                return $user;
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
             throw ValidationException::withMessages(['error' => 'Failed to create user: ' . $e->getMessage()]);
         }
     }
@@ -55,25 +52,22 @@ class UserService implements IUserService
     public function updateUser(array $data, string $id): Model
     {
         try {
-            DB::beginTransaction();
+            return DB::transaction(function () use ($data, $id) {
+                if (isset($data['password'])) {
+                    $data['password'] = Hash::make($data['password']);
+                } else {
+                    unset($data['password']);
+                }
 
-            if (isset($data['password'])) {
-                $data['password'] = Hash::make($data['password']);
-            } else {
-                unset($data['password']);
-            }
+                $user = $this->userRepository->update($data, ['id' => $id]);
 
-            $user = $this->userRepository->update($data, ['id' => $id]);
+                if (isset($data['roles'])) {
+                    $user->syncRoles($data['roles']);
+                }
 
-            if (isset($data['roles'])) {
-                $user->syncRoles($data['roles']);
-            }
-
-            DB::commit();
-
-            return $user;
+                return $user;
+            });
         } catch (\Exception $e) {
-            DB::rollBack();
             throw ValidationException::withMessages(['error' => 'Failed to update user: ' . $e->getMessage()]);
         }
     }
@@ -81,11 +75,8 @@ class UserService implements IUserService
     public function deleteUser(string $id): void
     {
         try {
-            DB::beginTransaction();
-            $this->userRepository->delete(['id' => $id]);
-            DB::commit();
+            DB::transaction(fn () => $this->userRepository->delete(['id' => $id]));
         } catch (\Exception $e) {
-            DB::rollBack();
             throw ValidationException::withMessages(['error' => 'Failed to delete user: ' . $e->getMessage()]);
         }
     }
