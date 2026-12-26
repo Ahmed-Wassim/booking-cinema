@@ -36,6 +36,20 @@
     </div>
 </div>
 
+@if ($featuredMovies->isNotEmpty())
+    <div class="panel movie-shelf">
+        <h3 class="panel-title">From the film catalog</h3>
+        <div class="movie-shelf-grid">
+            @foreach ($featuredMovies as $movie)
+                <figure class="movie-shelf-item">
+                    <img src="{{ $movie['poster'] }}" alt="{{ $movie['title'] }} poster" loading="lazy">
+                    <figcaption>{{ $movie['title'] }}</figcaption>
+                </figure>
+            @endforeach
+        </div>
+    </div>
+@endif
+
 <div class="panel-grid">
     <div class="panel">
         <h3 class="panel-title">Recent tenants</h3>

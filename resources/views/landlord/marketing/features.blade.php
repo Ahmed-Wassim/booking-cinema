@@ -16,6 +16,8 @@
     </div>
 </section>
 
+@include('landlord.marketing.partials.film-strip')
+
 <section class="section">
     <div class="split">
         <div>

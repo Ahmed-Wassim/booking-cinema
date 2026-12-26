@@ -23,6 +23,8 @@
     </div>
 </section>
 
+@include('landlord.marketing.partials.film-strip')
+
 <section class="section">
     <p class="section-label">What the platform handles</p>
     <div class="features">

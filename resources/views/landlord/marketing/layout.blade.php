@@ -42,6 +42,10 @@
         .hero-bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;border-top:1px solid var(--line);padding-top:22px;align-items:start}
         .photo{border:1px solid var(--line);overflow:hidden;height:420px;margin-top:34px}
         .photo img{width:100%;height:100%;object-fit:cover;filter:saturate(.6)}
+        .film-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;padding:18px 0 30px;border-bottom:1px solid var(--line)}
+        .film-still{margin:0;min-width:0}
+        .film-still img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--soft)}
+        .film-still figcaption{padding-top:8px;font-size:12px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .features{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
         .feature{padding:0 28px 0 0;margin-right:28px;border-right:1px solid var(--line)}
         .feature:last-child{border-right:0;margin-right:0;padding-right:0}
@@ -94,7 +98,7 @@
         .journey-step-n{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--red);font-weight:600;flex:0 0 auto;background:var(--panel)}
         .journey-step h3{font-family:"Fraunces",serif;font-size:24px;margin:0 0 4px;font-weight:500}
         .journey-step p{margin:0;color:var(--muted);font-size:15px}
-        @media(max-width:900px){.hero-bottom,.features,.split,.steps,.journey,.stats,.plans{grid-template-columns:1fr}.feature{border-right:0;border-bottom:1px solid var(--line);padding:0 0 20px;margin:0 0 20px}.feature:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}.stat{border-right:0;border-bottom:1px solid var(--line)}.stat:last-child{border-bottom:0}.signup-path{display:none}.journey-steps-mobile{display:block}}
+        @media(max-width:900px){.hero-bottom,.features,.split,.steps,.journey,.stats,.plans{grid-template-columns:1fr}.film-strip{grid-template-columns:repeat(3,minmax(0,1fr))}.feature{border-right:0;border-bottom:1px solid var(--line);padding:0 0 20px;margin:0 0 20px}.feature:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}.stat{border-right:0;border-bottom:1px solid var(--line)}.stat:last-child{border-bottom:0}.signup-path{display:none}.journey-steps-mobile{display:block}}
     </style>
     <script>
         (function () {

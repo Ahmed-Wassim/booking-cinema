@@ -15,6 +15,8 @@
     </div>
 </section>
 
+@include('landlord.marketing.partials.film-strip')
+
 <section class="section" style="border-bottom:0;padding-bottom:0">
     <div class="plans">
         @forelse($plans as $plan)
