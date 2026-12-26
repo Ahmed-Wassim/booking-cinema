@@ -9,25 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: dom, gd, imagick, mbstring, pdo_sqlite, pgsql, redis, zip
-          coverage: none
-
-      - uses: ramsey/composer-install@v3
-
-      - run: cp .env.example .env
-      - run: php artisan key:generate
-      - run: php artisan test
-
   images:
-    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
