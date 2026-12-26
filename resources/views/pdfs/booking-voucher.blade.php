@@ -3,6 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
+    @php($branding = $branding ?? ['name' => 'Cinema', 'accent' => '#2563eb', 'accent_2' => '#0f766e', 'accent_ink' => '#ffffff'])
     <style>
         * {
             margin: 0;
@@ -321,6 +322,31 @@
             letter-spacing: 1px;
             text-align: right;
         }
+
+        body, .page, .divider-row { background: #ffffff; color: #1f2937; }
+        .card { background: #ffffff; border: 1px solid #d1d5db; }
+        .header { background: {{ $branding['accent'] }}; border-bottom-color: {{ $branding['accent'] }}; }
+        .header-title, .booking-id-val { color: {{ $branding['accent_ink'] }}; }
+        .header-sub, .booking-id-label { color: #f3f4f6; }
+        .sprocket-strip { background: #f8fafc; border-color: #e5e7eb; }
+        .sprocket-hole { border-color: {{ $branding['accent'] }}; }
+        .movie-block { border-color: #d1d5db; }
+        .movie-title, .customer-name, .info-value { color: #111827; }
+        .pill-gold, .seat-badge { background: #eff6ff; border-color: {{ $branding['accent'] }}; color: {{ $branding['accent'] }}; }
+        .pill-gray { background: #f3f4f6; border-color: #d1d5db; color: #4b5563; }
+        .divider-row { border-color: #e5e7eb; }
+        .divider-text, .info-label, .tickets-label, .ticket-hint { color: #6b7280; }
+        .section, .ticket-box { border-color: #e5e7eb; }
+        .customer-box { background: #f8fafc; border-color: #e5e7eb; border-left-color: {{ $branding['accent'] }}; }
+        .customer-contact, .notice-text { color: #4b5563; }
+        .info-value-gold, .ticket-number { color: {{ $branding['accent'] }}; }
+        .info-value-green { color: {{ $branding['accent_2'] }}; }
+        .ticket-box { background: #ffffff; border-left-color: {{ $branding['accent'] }}; }
+        .footer { background: #f8fafc; border-color: #e5e7eb; }
+        .notice-title { color: #1f2937; }
+        .footer-bottom-table { border-color: #d1d5db; }
+        .footer-brand { color: {{ $branding['accent'] }}; }
+        .footer-fine { color: #6b7280; }
     </style>
 </head>
 
@@ -333,7 +359,7 @@
                 <table class="header-table">
                     <tr>
                         <td style="vertical-align: top;">
-                            <div class="header-title">&#127916; CinePass</div>
+                            <div class="header-title">{{ $branding['name'] }}</div>
                             <div class="header-sub">Official Booking Voucher</div>
                         </td>
                         <td style="vertical-align: top; text-align: right; width: 140px;">
@@ -481,7 +507,7 @@
                 <table class="footer-bottom-table">
                     <tr>
                         <td>
-                            <div class="footer-brand">CINEPASS</div>
+                            <div class="footer-brand">{{ $branding['name'] }}</div>
                         </td>
                         <td>
                             <div class="footer-fine">NON-TRANSFERABLE &nbsp;&bull;&nbsp; VALID FOR ONE USE</div>

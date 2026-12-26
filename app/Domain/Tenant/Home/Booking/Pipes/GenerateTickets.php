@@ -63,7 +63,8 @@ class GenerateTickets
 
         $data['tickets'] = $tickets;
         $booking->setRelation('tickets', $tickets);
-        $data['voucher_pdf_path'] = $this->ticketService->generateVoucherPdf($booking);
+        $data['voucher_branding'] = $this->ticketService->voucherBranding();
+        $data['voucher_pdf_path'] = $this->ticketService->generateVoucherPdf($booking, $data['voucher_branding']);
 
         return $next($data);
     }

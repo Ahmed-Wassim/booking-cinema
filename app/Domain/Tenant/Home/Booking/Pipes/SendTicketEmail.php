@@ -19,7 +19,11 @@ class SendTicketEmail
 
         if ($customer?->email) {
             Mail::to($customer->email)->queue(
-                (new TicketMail($booking, $data['voucher_pdf_path'] ?? null))->afterCommit()
+                (new TicketMail(
+                    $booking,
+                    $data['voucher_pdf_path'] ?? null,
+                    $data['voucher_branding'] ?? []
+                ))->afterCommit()
             );
         }
 

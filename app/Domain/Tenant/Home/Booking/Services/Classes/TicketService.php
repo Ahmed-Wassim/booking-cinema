@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Tenant\Home\Booking\Services\Classes;
 
+use App\Models\Tenant;
 use App\Models\Tenant\Booking;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -20,7 +21,7 @@ class TicketService
             ->generate($qrCodeContent);
     }
 
-    public function generateVoucherPdf(Booking $booking): string
+    public function generateVoucherPdf(Booking $booking, array $branding): string
     {
         $booking->loadMissing([
             'customer',
@@ -38,6 +39,7 @@ class TicketService
 
         Pdf::view('pdfs.booking-voucher', [
             'booking' => $booking,
+            'branding' => $branding,
         ])
             ->driver('dompdf')
             ->format('a4')
@@ -45,6 +47,33 @@ class TicketService
             ->save($absolutePath);
 
         return $path;
+    }
+
+    public function voucherBranding(): array
+    {
+        $tenant = function_exists('tenant') ? tenant() : null;
+        $palette = $tenant?->palette;
+
+        if (! $palette && $tenant?->template) {
+            $palette = $tenant->template->defaultPalette()->first()
+                ?? $tenant->template->activePalettes()->first();
+        }
+
+        $tokens = $palette?->tokens ?? [];
+
+        return [
+            'name' => $tenant instanceof Tenant ? $tenant->displayName() : 'Cinema',
+            'accent' => $this->hexColor($tokens['--t-accent'] ?? null, '#2563eb'),
+            'accent_2' => $this->hexColor($tokens['--t-accent-2'] ?? null, '#0f766e'),
+            'accent_ink' => $this->hexColor($tokens['--t-accent-ink'] ?? null, '#ffffff'),
+        ];
+    }
+
+    protected function hexColor(mixed $value, string $fallback): string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value)
+            ? $value
+            : $fallback;
     }
 
     public function voucherPath(Booking $booking): string
