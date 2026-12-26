@@ -119,8 +119,9 @@ In the broader system, this API is intended to be consumed by the companion Next
 
 ### Payments
 
-- All payments go through the external **Wassimo Payment** service (`app/Domain/Shared/Payments`): `WassimoPaymentClient` (machine API), `WassimoClientFactory` (platform + per-tenant credentials), `WassimoWebhookVerifier` (HMAC verification).
-- Landlord subscription billing uses the platform Application (`WASSIMO_PLATFORM_*` env). Ticket checkout uses one Wassimo Application **per tenant cinema**, stored encrypted in `tenant_wassimo_accounts` and managed from the landlord dashboard (Tenants → wallet icon). Checkout returns `payment_not_configured` until a tenant's account is active.
+- All payments go through the external **Wassimo Payment** service (`app/Domain/Shared/Payments`): `WassimoPaymentClient` (machine API), `WassimoClientFactory` (platform + per-tenant credentials), `WassimoWebhookVerifier` (HMAC verification). Cinema subscription credentials stay in platform environment variables; cinema ticket credentials are managed by each tenant admin under Dashboard → Payment settings.
+- Landlord subscription billing uses the platform Application (`WASSIMO_PLATFORM_*` env). Ticket checkout uses one Wassimo Application **per tenant cinema**, stored encrypted in `tenant_wassimo_accounts` and managed by the tenant admin at Dashboard → Payment settings. Checkout returns `payment_not_configured` until the tenant completes the connection and signed webhook checks and activates the account.
+- For this test setup, the tenant API token needs `options:read`, `payments:create`, `payments:charge`, and `payments:read` scopes.
 - Payment truth is the signed Wassimo webhook (`payment.succeeded` / `payment.failed`), deduped by `event_id` in `wassimo_webhook_events`. The browser return URL is never proof of payment.
 - Provisioning (Application, provider account, API credential, webhook endpoint) is done by the Wassimo operator in its console; Laravel only stores the issued `wpk_…` token and `whsec_…` secret. Webhook URLs to register: landlord `https://{LANDLORD_DOMAIN}/landlord/payment/webhook`, per tenant `https://{tenant-domain}/api/webhooks/wassimo`.
 
@@ -680,8 +681,8 @@ At minimum, verify:
 - `DB_PASSWORD=root`
 - `REDIS_HOST=redis`
 - `MAIL_HOST=mailhog`
-- `WASSIMO_PAYMENT_BASE_URL`
-- `WASSIMO_PLATFORM_API_TOKEN` / `WASSIMO_PLATFORM_WEBHOOK_SECRET` (platform subscription billing; per-tenant ticket credentials are set in the landlord dashboard)
+- `WASSIMO_PAYMENT_BASE_URL` (use the Wassimo test service URL for this development project)
+- `WASSIMO_PLATFORM_API_TOKEN` / `WASSIMO_PLATFORM_WEBHOOK_SECRET` (platform subscription billing; the webhook secret verifies signed subscription callbacks)
 - `TMDB_API_KEY`
 - `GO_SERVICE_URL` if you want showtime sync enabled
 

@@ -58,6 +58,7 @@ class WassimoWebhookController extends Controller
         ]) : null;
 
         if (($event['event_type'] ?? null) === 'webhook.test') {
+            $account?->update(['webhook_tested_at' => now()]);
             $record?->update(['processed_at' => now()]);
 
             return response()->json(['status' => 'ok']);

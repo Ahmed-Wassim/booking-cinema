@@ -11,7 +11,6 @@ return new class extends Migration
         Schema::create('tenant_wassimo_accounts', function (Blueprint $table) {
             $table->id();
             $table->string('tenant_id')->unique();
-            $table->string('environment', 20)->default('live');
             $table->text('api_token')->nullable();
             $table->text('webhook_secret')->nullable();
             $table->uuid('provider_account_id')->nullable();

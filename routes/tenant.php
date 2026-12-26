@@ -10,6 +10,7 @@ use App\Http\Controllers\Tenant\Dashboard\Api\DiscountController;
 use App\Http\Controllers\Tenant\Dashboard\Api\HallController;
 use App\Http\Controllers\Tenant\Dashboard\Api\MovieController;
 use App\Http\Controllers\Tenant\Dashboard\Api\PaymentController;
+use App\Http\Controllers\Tenant\Dashboard\Api\PaymentSettingsController;
 use App\Http\Controllers\Tenant\Dashboard\Api\PriceTierController;
 use App\Http\Controllers\Tenant\Dashboard\Api\RoleController;
 use App\Http\Controllers\Tenant\Dashboard\Api\SeatController;
@@ -56,6 +57,10 @@ Route::middleware([
         Route::post('halls/{hall}/seats/bulk', [SeatController::class, 'bulkStore']);
         Route::apiResource('price-tiers', PriceTierController::class);
         Route::get('payments', [PaymentController::class, 'index']);
+        Route::get('payment-settings', [PaymentSettingsController::class, 'show']);
+        Route::put('payment-settings', [PaymentSettingsController::class, 'update']);
+        Route::post('payment-settings/test-connection', [PaymentSettingsController::class, 'testConnection']);
+        Route::post('payment-settings/activate', [PaymentSettingsController::class, 'activate']);
         Route::apiResource('seats', SeatController::class);
 
         // Movie & Showtime Routes
