@@ -7,9 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 interface IPaymentRepository
 {
-    public function findByToken(string $token): ?Payment;
-
-    public function findByRef(string $ref): ?Payment;
+    public function findByReference(string $reference): ?Payment;
 
     public function findByWassimoId(string $wassimoId): ?Payment;
 

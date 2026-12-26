@@ -12,10 +12,6 @@ return new class extends Migration
             $table->id();
             $table->string('tenant_id');
             $table->foreignId('template_id')->constrained('templates')->cascadeOnDelete();
-            $table->foreignId('payment_id')->nullable()->constrained('payments')->nullOnDelete();
-            $table->decimal('amount', 10, 2);
-            $table->string('currency', 3)->default('AED');
-            $table->string('status', 20)->default('paid')->index();
             $table->timestamp('purchased_at')->nullable();
             $table->timestamps();
 

@@ -32,11 +32,11 @@
                             <tr>
                                 <td>{{ $payment->created_at->format('M d, Y H:i') }}</td>
                                 <td>
-                                    <span class="fw-semibold">{{ $payment->registrationRequest?->company_name ?? $payment->subscription?->tenant_id ?? 'Pending Tenant' }}</span>
+                                    <span class="fw-semibold">{{ $payment->payable?->company_name ?? $payment->payable?->tenant?->company_name ?? $payment->subscription?->tenant_id ?? 'Pending Tenant' }}</span>
                                     <br>
-                                    <small class="text-muted">{{ $payment->registrationRequest?->email }}</small>
+                                    <small class="text-muted">{{ $payment->payable?->email ?? $payment->payable?->tenant?->email }}</small>
                                 </td>
-                                <td>{{ $payment->plan->name ?? 'N/A' }}</td>
+                                <td>{{ $payment->payable?->plan?->name ?? $payment->subscription?->plan?->name ?? $payment->payable?->template?->name ?? 'N/A' }}</td>
                                 <td>
                                     <span class="fw-bold">{{ $payment->currency }} {{ number_format($payment->amount, 2) }}</span>
                                 </td>
@@ -50,7 +50,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <small class="text-muted">{{ $payment->reference ?? $payment->payment_token }}</small>
+                                    <small class="text-muted">{{ $payment->reference }}</small>
                                 </td>
                                 <td class="text-end">
                                     <a href="{{ route('landlord.payments.show', $payment->id) }}" class="btn btn-sm btn-outline-primary">

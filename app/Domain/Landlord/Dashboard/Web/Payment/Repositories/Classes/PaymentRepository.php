@@ -10,16 +10,6 @@ use Illuminate\Database\Eloquent\Model;
 class PaymentRepository extends AbstractRepository implements IPaymentRepository
 {
 
-    public function findByToken(string $token): ?Payment
-    {
-        return $this->model->where('payment_token', $token)->first();
-    }
-
-    public function findByRef(string $ref): ?Payment
-    {
-        return $this->model->where('transaction_ref', $ref)->first();
-    }
-
     public function findByWassimoId(string $wassimoId): ?Payment
     {
         return $this->model->where('wassimo_payment_id', $wassimoId)->first();

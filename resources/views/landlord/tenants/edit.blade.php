@@ -53,7 +53,7 @@
                                                 <span class="badge bg-danger bg-opacity-10 text-danger px-2 py-1 rounded-pill">{{ ucfirst($payment->status) }}</span>
                                             @endif
                                         </td>
-                                        <td><small class="text-muted text-break">{{ $payment->reference ?? $payment->payment_token }}</small></td>
+                                        <td><small class="text-muted text-break">{{ $payment->reference }}</small></td>
                                     </tr>
                                 @endforeach
                             </tbody>

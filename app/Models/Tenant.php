@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Landlord\Enums\PaymentStatusEnum;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use App\Policies\TenantPolicy;
 use App\Traits\Shared\ActiveTrait;
@@ -67,7 +68,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function unlockedTemplateIds(): array
     {
         return $this->templatePurchases()
-            ->where('status', TenantTemplatePurchase::STATUS_PAID)
+            ->whereHas('payments', fn ($query) => $query->where('status', PaymentStatusEnum::PAID))
             ->pluck('template_id')
             ->map(fn ($id) => (int) $id)
             ->all();

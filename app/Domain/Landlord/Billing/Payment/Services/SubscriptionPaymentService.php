@@ -13,6 +13,8 @@ use App\Domain\Landlord\Dashboard\Web\Payment\Services\Interfaces\IPaymentServic
 use App\Domain\Shared\Payments\WassimoClientFactory;
 use App\Domain\Shared\Payments\WassimoPaymentClient;
 use App\Models\Payment;
+use App\Models\RegistrationRequest;
+use App\Models\TenantTemplatePurchase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
@@ -33,17 +35,22 @@ class SubscriptionPaymentService implements IPaymentService
 
         $plan = $this->resolvePlan($data);
         $tenantDetails = $this->prepareTenantDetails($data);
+        $registrationRequest = $this->registrationRequestRepository->findOrFail((int) $data['registrationId']);
         $reference = 'subscription-' . $plan->id . '-' . (string) Str::uuid();
 
-        if (! empty($data['registrationId'])) {
-            $existing = $this->paymentRepository->first(['registration_request_id' => $data['registrationId'], 'status' => 'pending']);
-            if ($existing && $existing->wassimo_payment_id && $existing->created_at && strtotime((string) $existing->created_at) > time() - 120) {
-                throw new \InvalidArgumentException('A payment attempt is already in progress.');
-            }
+        $existing = $registrationRequest->payments()
+            ->where('status', PaymentStatusEnum::PENDING)
+            ->latest()
+            ->first();
+        if ($existing?->wassimo_payment_id && $existing->created_at?->isAfter(now()->subSeconds(120))) {
+            throw new \InvalidArgumentException('A payment attempt is already in progress.');
         }
 
-        $this->updateRegistrationRequest($data, $plan);
-        $payment = $this->createPendingPayment($data, $plan, $reference);
+        $this->registrationRequestRepository->updateWhere(
+            ['plan_id' => $plan->id],
+            ['id' => $registrationRequest->id]
+        );
+        $payment = $this->createPendingPayment($registrationRequest, $data, $plan, $reference);
 
         $createdId = null;
         try {
@@ -169,6 +176,10 @@ class SubscriptionPaymentService implements IPaymentService
         if (! isset($data['plan']) && ! isset($data['planId'])) {
             throw new \InvalidArgumentException('Either plan object or planId must be provided.');
         }
+
+        if (empty($data['registrationId'])) {
+            throw new \InvalidArgumentException('A registration request is required for a plan payment.');
+        }
     }
 
     private function resolvePlan(array $data): Model
@@ -188,22 +199,11 @@ class SubscriptionPaymentService implements IPaymentService
         ];
     }
 
-    private function updateRegistrationRequest(array $data, Model $plan): void
-    {
-        if (isset($data['registrationId'])) {
-            $this->registrationRequestRepository->updateWhere(
-                ['plan_id' => $plan->id],
-                ['id' => $data['registrationId']]
-            );
-        }
-    }
-
-    private function createPendingPayment(array $data, Model $plan, string $reference): object
+    private function createPendingPayment(RegistrationRequest $registrationRequest, array $data, Model $plan, string $reference): object
     {
         return $this->paymentRepository->create([
-            'registration_request_id' => $data['registrationId'] ?? null,
-            'plan_id' => $plan->id,
-            'payment_token' => $reference,
+            'payable_type' => $registrationRequest::class,
+            'payable_id' => $registrationRequest->id,
             'reference' => $reference,
             'status' => PaymentStatusEnum::PENDING->value,
             'amount' => $data['amount'] ?? $plan->price,
@@ -226,7 +226,7 @@ class SubscriptionPaymentService implements IPaymentService
         $wassimoId = $data['payment_id'] ?? null;
 
         if ($reference) {
-            $payment = $this->paymentRepository->findByToken($reference);
+            $payment = $this->paymentRepository->findByReference($reference);
             if ($payment) {
                 return $payment;
             }
@@ -240,8 +240,11 @@ class SubscriptionPaymentService implements IPaymentService
         $newStatus = $isSuccess ? PaymentStatusEnum::PAID->value : PaymentStatusEnum::FAILED->value;
 
         $this->paymentRepository->updateStatus($payment->id, $newStatus, [
-            'transaction_ref' => $data['payment_id'] ?? null,
             'callback_data' => $event,
         ]);
+
+        if ($isSuccess && $payment->payable instanceof TenantTemplatePurchase && ! $payment->payable->purchased_at) {
+            $payment->payable->update(['purchased_at' => now()]);
+        }
     }
 }

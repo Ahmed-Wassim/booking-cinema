@@ -6,7 +6,9 @@ use App\Domain\Shared\Payments\WassimoClientFactory;
 use App\Domain\Shared\Payments\WassimoPaymentClient;
 use App\Models\Payment;
 use App\Models\Plan;
+use App\Models\RegistrationRequest;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Http;
 
 class LandlordDummyPaymentRepository implements \App\Domain\Landlord\Dashboard\Web\Payment\Repositories\Interfaces\IPaymentRepository
@@ -15,12 +17,7 @@ class LandlordDummyPaymentRepository implements \App\Domain\Landlord\Dashboard\W
     public ?array $updated = null;
     public ?Payment $existing = null;
 
-    public function findByToken(string $token): ?Payment
-    {
-        return $this->existing;
-    }
-
-    public function findByRef(string $ref): ?Payment
+    public function findByReference(string $reference): ?Payment
     {
         return $this->existing;
     }
@@ -88,6 +85,19 @@ class LandlordDummySubscriptionRepository implements \App\Domain\Landlord\Dashbo
 
 class LandlordDummyRegistrationRepository implements \App\Domain\Landlord\Dashboard\Web\RegistrationRequest\Repositories\Interfaces\IRegistrationRequestRepository
 {
+    public function findOrFail(int $id)
+    {
+        $request = Mockery::mock(RegistrationRequest::class)->makePartial();
+        $request->forceFill(['id' => $id]);
+        $payments = Mockery::mock(MorphMany::class);
+        $payments->shouldReceive('where')->once()->andReturnSelf();
+        $payments->shouldReceive('latest')->once()->andReturnSelf();
+        $payments->shouldReceive('first')->once()->andReturnNull();
+        $request->shouldReceive('payments')->andReturn($payments);
+
+        return $request;
+    }
+
     public function updateWhere(array $data, array $conditions = [])
     {
     }
@@ -142,6 +152,7 @@ it('starts a wassimo subscription payment and returns redirect data', function (
         'plan' => (object) ['id' => 5],
         'tenantName' => 'Bob',
         'tenantEmail' => 'bob@test.example',
+        'registrationId' => 42,
         'amount' => '77.70',
         'currency' => 'EGP',
     ]);
@@ -149,7 +160,8 @@ it('starts a wassimo subscription payment and returns redirect data', function (
     expect($result['redirect_url'])->toBe('https://paytabs.example/checkout')
         ->and($result['payment_id'])->toBe(123)
         ->and($repo->created['status'])->toBe(PaymentStatusEnum::PENDING->value)
-        ->and($repo->created['reference'])->toBe($repo->created['payment_token'])
+        ->and(is_a($repo->created['payable_type'], RegistrationRequest::class, true))->toBeTrue()
+        ->and($repo->created['payable_id'])->toBe(42)
         ->and($repo->created['reference'])->toStartWith('subscription-5-');
 });
 
@@ -160,7 +172,7 @@ it('marks the payment paid on a succeeded webhook', function () {
         'id' => 123,
         'amount' => '77.70',
         'currency' => 'EGP',
-        'payment_token' => 'subscription-5-ref',
+        'reference' => 'subscription-5-ref',
         'status' => 'pending',
     ]);
     $repo->existing = $payment;
@@ -178,5 +190,5 @@ it('marks the payment paid on a succeeded webhook', function () {
 
     expect($applied)->toBeTrue()
         ->and($repo->updated['status'])->toBe(PaymentStatusEnum::PAID->value)
-        ->and($repo->updated['extra']['transaction_ref'])->toBe('22222222-2222-4222-8222-222222222222');
+        ->and($repo->updated['extra']['callback_data']['data']['payment_id'])->toBe('22222222-2222-4222-8222-222222222222');
 });

@@ -10,6 +10,7 @@ use App\Traits\Shared\FilterTrait;
 use App\Traits\Shared\SearchTrait;
 use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[UsePolicy(PaymentPolicy::class)]
 class Payment extends Model
@@ -17,10 +18,6 @@ class Payment extends Model
     use ActiveTrait, CreatedAtRangeTrait, FilterTrait, SearchTrait;
 
     protected $fillable = [
-        'registration_request_id',
-        'plan_id',
-        'transaction_ref',
-        'payment_token',
         'reference',
         'wassimo_payment_id',
         'provider_account_id',
@@ -38,26 +35,9 @@ class Payment extends Model
         'status' => PaymentStatusEnum::class,
     ];
 
-    public function registrationRequest()
+    public function payable(): MorphTo
     {
-        return $this->belongsTo(RegistrationRequest::class);
-    }
-
-    public function tenant()
-    {
-        return $this->hasOneThrough(
-            Tenant::class,
-            Subscription::class,
-            'payment_id',
-            'id',
-            'id',
-            'tenant_id'
-        );
-    }
-
-    public function plan()
-    {
-        return $this->belongsTo(Plan::class);
+        return $this->morphTo();
     }
 
     public function subscription()

@@ -10,14 +10,16 @@ return new class extends Migration
     {
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('registration_request_id')->constrained('registration_requests')->cascadeOnDelete();
-            $table->foreignId('plan_id')->constrained('plans')->cascadeOnDelete();
-            $table->string('transaction_ref')->unique()->nullable(); // PayTabs tran_ref
-            $table->string('payment_token')->nullable();             // PayTabs cart_id
-            $table->string('status')->default('pending');            // pending, paid, failed
+            $table->morphs('payable');
+            $table->string('reference')->unique();
+            $table->uuid('wassimo_payment_id')->nullable()->unique();
+            $table->uuid('provider_account_id')->nullable();
+            $table->uuid('attempt_id')->nullable();
+            $table->string('method')->nullable();
+            $table->string('status')->default('pending');
             $table->decimal('amount', 10, 2);
             $table->string('currency', 10)->default('AED');
-            $table->json('callback_data')->nullable();               // raw PayTabs response
+            $table->json('callback_data')->nullable();
             $table->timestamps();
         });
     }

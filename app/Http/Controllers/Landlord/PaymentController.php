@@ -12,6 +12,7 @@ use App\Domain\Shared\Payments\WassimoWebhookVerifier;
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
 use App\Models\Payment;
+use App\Models\RegistrationRequest;
 use App\Models\WassimoWebhookEvent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -212,7 +213,11 @@ class PaymentController extends Controller
         $registrationId = $request->session()->get('pending_registration_id');
 
         return $payment ?? ($registrationId
-            ? Payment::query()->where('registration_request_id', $registrationId)->latest('id')->first()
+            ? Payment::query()
+                ->where('payable_type', RegistrationRequest::class)
+                ->where('payable_id', $registrationId)
+                ->latest('id')
+                ->first()
             : null);
     }
 }

@@ -33,11 +33,11 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Tenant</span>
-                            <span>{{ $payment->subscription?->tenant_id ?? $payment->registrationRequest?->company_name ?? 'N/A' }}</span>
+                            <span>{{ $payment->payable?->company_name ?? $payment->payable?->tenant?->company_name ?? $payment->subscription?->tenant_id ?? 'N/A' }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Plan</span>
-                            <span>{{ $payment->plan->name ?? 'N/A' }}</span>
+                            <span>{{ $payment->payable?->plan?->name ?? $payment->subscription?->plan?->name ?? $payment->payable?->template?->name ?? 'N/A' }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Date</span>
@@ -45,7 +45,7 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Reference</span>
-                            <span class="text-break ms-3">{{ $payment->reference ?? $payment->payment_token }}</span>
+                            <span class="text-break ms-3">{{ $payment->reference }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between px-0">
                             <span class="text-muted">Wassimo Payment ID</span>
