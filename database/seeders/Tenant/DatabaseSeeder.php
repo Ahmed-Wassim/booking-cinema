@@ -16,7 +16,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             PermissionSeeder::class,
-            AdminSeeder::class,
             CurrencySeeder::class,
         ]);
     }
