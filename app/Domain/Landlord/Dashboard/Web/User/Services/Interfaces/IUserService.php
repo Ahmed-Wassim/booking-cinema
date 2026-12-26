@@ -10,8 +10,6 @@ interface IUserService
 
     public function storeUser(array $data);
 
-    public function editUser(int $id);
-
     public function updateUser(array $data, int $id);
 
     public function deleteUser(int $id);

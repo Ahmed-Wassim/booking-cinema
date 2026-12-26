@@ -26,11 +26,6 @@ class MovieSyncService implements IMovieSyncService
         protected IMovieRepository $movieRepository,
     ) {}
 
-    public function syncFromTmdb(): void
-    {
-        $this->syncBySupplierKey('tmdb');
-    }
-
     public function sync(Supplier $supplier): void
     {
         $provider = $this->resolveProvider($supplier);
@@ -59,19 +54,9 @@ class MovieSyncService implements IMovieSyncService
     public function syncGenres(Supplier $supplier): void
     {
         $provider = $this->resolveProvider($supplier);
-        if ($provider === null) {
-            return;
+        if ($provider !== null) {
+            $this->genreSyncService->sync($supplier, $provider);
         }
-        $this->genreSyncService->sync($supplier, $provider);
-    }
-
-    public function syncMovies(Supplier $supplier): void
-    {
-        $provider = $this->resolveProvider($supplier);
-        if ($provider === null) {
-            return;
-        }
-        $this->syncMoviesWithProvider($supplier, $provider);
     }
 
     private function resolveProvider(Supplier $supplier): ?MovieSupplier

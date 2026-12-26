@@ -24,10 +24,6 @@ class UserService implements IUserService
         return $this->userRepository->create($data);
     }
 
-    public function editUser(int $id)
-    {
-    }
-
     public function updateUser(array $data, int $id)
     {
         if (empty($data['password'])) {

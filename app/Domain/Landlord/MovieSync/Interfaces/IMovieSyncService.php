@@ -11,11 +11,5 @@ interface IMovieSyncService
 
     /** Sync by supplier key (e.g. "tmdb"). Loads supplier and setting, then syncs. */
     public function syncBySupplierKey(string $supplierKey): void;
-
-    /** @deprecated Use syncBySupplierKey("tmdb") or sync($supplier) instead. */
-    public function syncFromTmdb(): void;
-
     public function syncGenres(Supplier $supplier): void;
-
-    public function syncMovies(Supplier $supplier): void;
 }
