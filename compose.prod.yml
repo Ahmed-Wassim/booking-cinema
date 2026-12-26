@@ -12,6 +12,7 @@ services:
     networks:
       - cinema-internal
       - cinema-db
+      - payment-internal
 
   cinema-web:
     image: ${CINEMA_WEB_IMAGE:?Set CINEMA_WEB_IMAGE to the SHA-tagged Nginx image}
@@ -34,4 +35,6 @@ networks:
   cinema-internal:
     external: true
   cinema-db:
+    external: true
+  payment-internal:
     external: true
