@@ -505,25 +505,40 @@
             position: fixed;
             inset: 0;
             z-index: 100;
-            display: none;
+            display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
             background: rgba(2, 6, 23, 0.8);
             backdrop-filter: blur(6px);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            overscroll-behavior: contain;
+            transition: opacity 180ms ease, visibility 0s linear 180ms;
         }
 
-        .preview-modal.open { display: flex; }
+        .preview-modal.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transition-delay: 0s;
+        }
 
         .preview-dialog {
             width: 100%;
-            max-width: 820px;
+            max-width: 1180px;
             border-radius: 16px;
             background: #0f172a;
             border: 1px solid rgba(255, 255, 255, 0.15);
             overflow: hidden;
             box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            transform: translateY(10px) scale(.99);
+            transition: opacity 180ms ease, transform 180ms ease;
         }
+
+        .preview-modal.open .preview-dialog { opacity: 1; transform: translateY(0) scale(1); }
 
         .preview-dialog-head {
             padding: 14px 18px;
@@ -549,49 +564,69 @@
         .preview-tab.active { background: var(--accent-primary); border-color: var(--accent-primary); color: #fff; }
 
         .preview-canvas {
-            padding: 26px;
+            padding: 0;
             background: var(--t-bg);
             color: var(--t-ink);
             font-family: var(--t-font-body), sans-serif;
-            min-height: 360px;
+            min-height: 430px;
+            position: relative;
         }
 
-        .preview-canvas h2 {
-            font-family: var(--t-font-display), serif;
-            color: var(--t-ink);
+        .preview-demo-label {
+            margin: 0;
+            padding: 8px 14px;
+            background: #f2efe9;
+            color: #5e5b55;
+            font-size: 0.75rem;
+            text-align: center;
         }
 
-        .preview-dash-shell {
-            display: grid;
-            grid-template-columns: 150px 1fr;
-            gap: 14px;
-            min-height: 280px;
+        .preview-canvas iframe {
+            display: block;
+            width: 100%;
+            height: min(72vh, 760px);
+            min-height: 430px;
+            border: 0;
+            background: #fff;
         }
 
-        .preview-dash-side {
-            background: var(--t-surface);
-            border: 1px solid var(--t-line);
-            border-radius: 8px;
-            padding: 12px;
-        }
-
-        .preview-dash-main {
+        .preview-loading {
+            position: absolute;
+            inset: 48px 0 0;
             display: flex;
-            flex-direction: column;
-            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            background: var(--t-bg);
+            color: var(--t-muted);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 160ms ease, visibility 0s linear 160ms;
         }
 
-        .preview-stat-row {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
+        .preview-loading::before {
+            content: "";
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: preview-spin 700ms linear infinite;
         }
 
-        .preview-stat {
-            background: var(--t-surface);
-            border: 1px solid var(--t-line-soft);
-            border-radius: 8px;
-            padding: 12px;
+        .preview-canvas.is-loading .preview-loading {
+            opacity: 1;
+            visibility: visible;
+            transition-delay: 0s;
+        }
+
+        @keyframes preview-spin { to { transform: rotate(360deg); } }
+
+        @media (prefers-reduced-motion: reduce) {
+            .preview-modal, .preview-dialog, .preview-loading { transition: none; }
+            .preview-loading::before { animation: none; }
         }
 
         .auth-footer {
@@ -686,6 +721,10 @@
             .auth-card { padding: 24px 18px; }
             .step-pill { padding: 8px 10px; }
             .wizard-bar { padding: 12px 16px; }
+            .preview-modal { padding: 8px; }
+            .preview-dialog { max-height: calc(100dvh - 16px); overflow: auto; }
+            .preview-dialog-head { align-items: flex-start; }
+            .preview-canvas iframe { height: 72dvh; min-height: 380px; }
         }
     </style>
     <main class="registration-page">
@@ -703,10 +742,14 @@
                 'id' => $t->id,
                 'slug' => $t->slug,
                 'name' => $t->name,
+                'description' => $t->description,
                 'layout_type' => $t->layout_type,
                 'color_mode' => $t->color_mode,
                 'font_display' => $t->font_display,
                 'font_body' => $t->font_body,
+                'google_fonts_url' => $t->google_fonts_url,
+                'is_paid' => (bool) $t->is_paid,
+                'currency' => $t->currency,
                 'palettes' => $t->activePalettes->map(fn ($p) => [
                     'id' => $p->id,
                     'slug' => $p->slug,
@@ -920,20 +963,24 @@
     </div>
 
     {{-- Interactive Storefront / Dashboard Preview Modal --}}
-    <div class="preview-modal" id="previewModal" role="dialog" aria-modal="true" aria-label="Template preview">
+    <div class="preview-modal" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
         <div class="preview-dialog">
             <div class="preview-dialog-head">
                 <div>
                     <strong id="modalTitle" style="color:#fff;"></strong>
                     <span id="modalSubtitle" style="color:#94a3b8;font-size:0.82rem;margin-left:8px;"></span>
                 </div>
-                <div class="preview-tabs">
-                    <button type="button" class="preview-tab active" data-modal-tab="storefront">Storefront</button>
-                    <button type="button" class="preview-tab" data-modal-tab="dashboard">Dashboard</button>
-                    <button type="button" class="preview-tab" id="closeModal">✕</button>
+                <div class="preview-tabs" role="tablist" aria-label="Template preview view">
+                    <button type="button" role="tab" aria-selected="true" class="preview-tab active" data-modal-tab="storefront">Storefront</button>
+                    <button type="button" role="tab" aria-selected="false" class="preview-tab" data-modal-tab="dashboard">Dashboard</button>
+                    <button type="button" class="preview-tab" id="closeModal" aria-label="Close preview">✕</button>
                 </div>
             </div>
-            <div class="preview-canvas" id="modalCanvas"></div>
+            <div class="preview-canvas">
+                <p class="preview-demo-label">Design preview with sample cinema content</p>
+                <iframe id="templatePreview" title="Cinema template preview" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <p class="preview-loading" id="previewLoading">Loading template preview…</p>
+            </div>
         </div>
     </div>
 
@@ -1088,9 +1135,13 @@
 
             // Preview Modal
             const modal = document.getElementById('previewModal');
-            const modalCanvas = document.getElementById('modalCanvas');
+            const previewFrame = document.getElementById('templatePreview');
+            const previewCanvas = previewFrame.parentElement;
             let modalTpl = null;
             let modalMode = 'storefront';
+            let returnFocus = null;
+            let previewTimer = null;
+            let pageOverflow = null;
 
             function renderModal() {
                 if (!modalTpl) return;
@@ -1098,144 +1149,101 @@
                 const cinemaName = document.getElementById('company_name').value.trim() || 'Your Cinema';
                 document.getElementById('modalTitle').textContent = modalTpl.name;
                 document.getElementById('modalSubtitle').textContent = `${pal.name} · ${modalTpl.layout_type} · ${modalTpl.font_display}`;
-                applyTokens(modalCanvas, pal, modalTpl);
-
-                if (modalMode === 'storefront') {
-                    modalCanvas.innerHTML = `
-                        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--t-line);padding-bottom:14px;margin-bottom:22px;">
-                            <strong style="font-family:var(--t-font-display),serif;font-size:20px;color:var(--t-accent);letter-spacing:.08em;">${cinemaName}</strong>
-                            <div style="display:flex;gap:14px;font-size:12px;color:var(--t-muted);"><span>Now Showing</span><span>Showtimes</span><span>Sign In</span></div>
-                        </div>
-                        <div style="margin-bottom:24px;">
-                            <div style="font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--t-accent);margin-bottom:6px;">Opening Tonight</div>
-                            <h2 style="font-size:34px;line-height:1.05;margin-bottom:10px;">Cinema Reimagined</h2>
-                            <p style="color:var(--t-muted);max-width:440px;font-size:14px;margin-bottom:14px;">Discover screenings, pick your favorite seats in real time, and book effortlessly.</p>
-                            <span style="display:inline-block;padding:10px 20px;background:var(--t-accent);color:var(--t-accent-ink);font-weight:700;font-size:12px;border-radius:4px;text-transform:uppercase;letter-spacing:.1em;">Browse Movies</span>
-                        </div>
-                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
-                            ${['Midnight Horizon', 'Paper Moons', 'Echoes of Tomorrow'].map((t, i) => `
-                                <div style="background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:8px;padding:14px;">
-                                    <div style="height:82px;border-radius:4px;background:linear-gradient(135deg,var(--t-accent),var(--t-surface-2));opacity:.75;margin-bottom:10px;"></div>
-                                    <div style="font-family:var(--t-font-display),serif;font-weight:700;font-size:14px;">${t}</div>
-                                    <div style="font-size:11px;color:var(--t-muted);margin-top:4px;">19:30 · Hall ${i + 1}</div>
-                                </div>
-                            `).join('')}
-                        </div>
-                    `;
-                } else {
-                    const navItems = ['Overview', 'Branches', 'Halls', 'Movies', 'Showtimes', 'Payments', 'Appearance'];
-                    const rows = `
-                        <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--t-line-soft);"><span>#BK-10241 · Midnight Horizon</span><span style="color:var(--t-success);font-weight:700;">Paid</span></div>
-                        <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px solid var(--t-line-soft);"><span>#BK-10240 · Paper Moons</span><span style="color:var(--t-success);font-weight:700;">Paid</span></div>
-                        <div style="display:flex;justify-content:space-between;font-size:12px;padding:6px 0;"><span>#BK-10239 · Echoes of Tomorrow</span><span style="color:var(--t-warning);font-weight:700;">Pending</span></div>
-                    `;
-                    const stats = `
-                        <div class="preview-stat-row">
-                            <div class="preview-stat"><div style="font-size:10px;color:var(--t-muted);text-transform:uppercase;">Revenue</div><div style="font-size:20px;font-weight:700;color:var(--t-accent);margin-top:4px;">$42,850</div></div>
-                            <div class="preview-stat"><div style="font-size:10px;color:var(--t-muted);text-transform:uppercase;">Bookings</div><div style="font-size:20px;font-weight:700;margin-top:4px;">1,284</div></div>
-                            <div class="preview-stat"><div style="font-size:10px;color:var(--t-muted);text-transform:uppercase;">Occupancy</div><div style="font-size:20px;font-weight:700;color:var(--t-success);margin-top:4px;">78%</div></div>
-                        </div>
-                    `;
-
-                    if (modalTpl.layout_type === 'topbar') {
-                        modalCanvas.innerHTML = `
-                            <div style="border-bottom:1px solid var(--t-line);padding-bottom:10px;margin-bottom:14px;">
-                                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                                    <strong style="font-family:var(--t-font-display),serif;color:var(--t-accent);font-size:16px;letter-spacing:.08em;">${cinemaName}</strong>
-                                    <span style="font-size:10px;color:var(--t-muted);text-transform:uppercase;">Top-bar Dashboard</span>
-                                </div>
-                                <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;">
-                                    ${navItems.map((l, i) => `<span style="padding:4px 8px;border:1px solid ${i === 0 ? 'var(--t-accent)' : 'transparent'};${i === 0 ? 'background:var(--t-accent);color:var(--t-accent-ink);font-weight:700;' : 'color:var(--t-muted);'}">${l}</span>`).join('')}
-                                </div>
-                            </div>
-                            <div class="preview-dash-main">${stats}<div style="background:var(--t-surface);border:1px solid var(--t-line-soft);padding:12px;">${rows}</div></div>
-                        `;
-                    } else if (modalTpl.layout_type === 'bento') {
-                        modalCanvas.innerHTML = `
-                            <div style="border-bottom:3px solid var(--t-line);background:var(--t-accent);color:var(--t-accent-ink);padding:8px 12px;margin:-26px -26px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:800;">
-                                <span style="font-family:var(--t-font-display),serif;text-transform:uppercase;">${cinemaName} OPS</span>
-                                <span style="font-size:10px;">BENTO</span>
-                            </div>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
-                                ${navItems.map((l, i) => `<span style="border:2px solid var(--t-line);padding:3px 8px;font-size:10px;font-weight:700;text-transform:uppercase;${i === 0 ? 'background:var(--t-ink);color:var(--t-bg);' : 'background:var(--t-surface);'}">${l}</span>`).join('')}
-                            </div>
-                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;">
-                                <div style="border:3px solid var(--t-line);background:var(--t-accent);color:var(--t-accent-ink);padding:10px;font-weight:800;"><div style="font-size:9px;">REVENUE</div><div style="font-size:18px;">$42,850</div></div>
-                                <div style="border:3px solid var(--t-line);background:var(--t-accent-2);padding:10px;font-weight:800;"><div style="font-size:9px;">BOOKINGS</div><div style="font-size:18px;">1,284</div></div>
-                                <div style="border:3px solid var(--t-line);background:var(--t-surface);padding:10px;font-weight:800;"><div style="font-size:9px;">OCCUPANCY</div><div style="font-size:18px;">78%</div></div>
-                            </div>
-                            <div style="border:3px solid var(--t-line);background:var(--t-surface);padding:12px;">${rows}</div>
-                        `;
-                    } else if (modalTpl.layout_type === 'table') {
-                        modalCanvas.innerHTML = `
-                            <div class="preview-dash-shell" style="grid-template-columns:130px 1fr;">
-                                <div style="border-right:1px solid var(--t-line);padding-right:10px;">
-                                    <div style="font-family:var(--t-font-display),serif;font-weight:800;margin-bottom:10px;font-size:13px;">${cinemaName}.</div>
-                                    ${navItems.map((l, i) => `<div style="padding:5px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.1em;border-bottom:1px solid var(--t-line-soft);${i === 0 ? 'background:var(--t-ink);color:var(--t-bg);font-weight:700;' : 'color:var(--t-muted);'}">${l}</div>`).join('')}
-                                </div>
-                                <div class="preview-dash-main">
-                                    <div style="display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--t-line);">
-                                        <div style="padding:10px;border-right:1px solid var(--t-line-soft);"><div style="font-size:9px;color:var(--t-muted);">01 REVENUE</div><div style="font-size:18px;font-weight:800;">$42,850</div></div>
-                                        <div style="padding:10px;border-right:1px solid var(--t-line-soft);"><div style="font-size:9px;color:var(--t-muted);">02 BOOKINGS</div><div style="font-size:18px;font-weight:800;">1,284</div></div>
-                                        <div style="padding:10px;"><div style="font-size:9px;color:var(--t-muted);">03 OCCUPANCY</div><div style="font-size:18px;font-weight:800;">78%</div></div>
-                                    </div>
-                                    <div style="border:1px solid var(--t-line);padding:10px;">${rows}</div>
-                                </div>
-                            </div>
-                        `;
-                    } else if (modalTpl.layout_type === 'terminal') {
-                        modalCanvas.innerHTML = `
-                            <div class="preview-dash-shell" style="font-family:monospace;">
-                                <div style="border-right:1px solid var(--t-line);padding-right:10px;">
-                                    <div style="color:var(--t-accent);font-weight:700;margin-bottom:10px;font-size:11px;">&gt; ${cinemaName.toUpperCase()}</div>
-                                    ${navItems.map((l, i) => `<div style="padding:4px 6px;font-size:11px;${i === 0 ? 'background:var(--t-accent);color:var(--t-accent-ink);font-weight:700;' : 'color:var(--t-muted);'}">${i === 0 ? '>' : '$'} ${l.toLowerCase()}</div>`).join('')}
-                                </div>
-                                <div class="preview-dash-main">
-                                    <div style="font-size:11px;color:var(--t-accent);">~/dashboard/overview</div>
-                                    ${stats}
-                                    <div style="border:1px solid var(--t-line);background:var(--t-surface);padding:12px;">${rows}</div>
-                                </div>
-                            </div>
-                        `;
-                    } else {
-                        modalCanvas.innerHTML = `
-                            <div class="preview-dash-shell">
-                                <div class="preview-dash-side">
-                                    <div style="font-family:var(--t-font-display),serif;font-weight:700;color:var(--t-accent);margin-bottom:14px;font-size:14px;">${cinemaName}</div>
-                                    ${navItems.map((l, i) => `<div style="padding:6px 8px;border-radius:6px;font-size:12px;margin-bottom:4px;${i === 0 ? 'background:var(--t-accent);color:var(--t-accent-ink);font-weight:700;' : 'color:var(--t-muted);'}">${l}</div>`).join('')}
-                                </div>
-                                <div class="preview-dash-main">
-                                    <h2 style="font-size:22px;margin-bottom:4px;">Overview</h2>
-                                    ${stats}
-                                    <div style="background:var(--t-surface);border:1px solid var(--t-line-soft);border-radius:8px;padding:14px;flex:1;">
-                                        <div style="font-size:12px;font-weight:700;margin-bottom:10px;">Recent Bookings</div>
-                                        ${rows}
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    }
+                const theme = {
+                    tenant_id: 'preview',
+                    cinema_name: cinemaName,
+                    template: {
+                        id: modalTpl.id,
+                        slug: modalTpl.slug,
+                        name: modalTpl.name,
+                        description: modalTpl.description,
+                        layout_type: modalTpl.layout_type,
+                        color_mode: modalTpl.color_mode,
+                        font_display: modalTpl.font_display,
+                        font_body: modalTpl.font_body,
+                        google_fonts_url: modalTpl.google_fonts_url,
+                        is_paid: modalTpl.is_paid,
+                        currency: modalTpl.currency,
+                    },
+                    palette: pal,
+                };
+                const bytes = new TextEncoder().encode(JSON.stringify(theme));
+                const encodedTheme = btoa(String.fromCharCode(...bytes))
+                    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+                const params = new URLSearchParams({ theme: encodedTheme, view: modalMode });
+                const nextSrc = `${@json(rtrim(config('app.frontend_url'), '/'))}/registration-preview?${params}`;
+                if (previewFrame.src !== nextSrc) {
+                    previewCanvas.classList.add('is-loading');
+                    previewFrame.src = nextSrc;
                 }
             }
+
+            previewFrame.addEventListener('load', () => previewCanvas.classList.remove('is-loading'));
 
             document.querySelectorAll('[data-preview-btn]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     modalTpl = tplById[btn.dataset.previewBtn];
                     modalMode = 'storefront';
-                    document.querySelectorAll('[data-modal-tab]').forEach(t => t.classList.toggle('active', t.dataset.modalTab === 'storefront'));
-                    renderModal();
+                    document.querySelectorAll('[data-modal-tab]').forEach(t => {
+                        const selected = t.dataset.modalTab === 'storefront';
+                        t.classList.toggle('active', selected);
+                        t.setAttribute('aria-selected', String(selected));
+                    });
                     modal.classList.add('open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    if (pageOverflow === null) {
+                        pageOverflow = [document.documentElement.style.overflow, document.body.style.overflow];
+                        document.documentElement.style.overflow = 'hidden';
+                        document.body.style.overflow = 'hidden';
+                    }
+                    returnFocus = btn;
+                    renderModal();
+                    document.getElementById('closeModal').focus();
                 });
             });
             document.querySelectorAll('[data-modal-tab]').forEach(tab => {
                 tab.addEventListener('click', () => {
                     modalMode = tab.dataset.modalTab;
-                    document.querySelectorAll('[data-modal-tab]').forEach(t => t.classList.toggle('active', t.dataset.modalTab === modalMode));
+                    document.querySelectorAll('[data-modal-tab]').forEach(t => {
+                        const selected = t.dataset.modalTab === modalMode;
+                        t.classList.toggle('active', selected);
+                        t.setAttribute('aria-selected', String(selected));
+                    });
                     renderModal();
                 });
             });
-            document.getElementById('closeModal').addEventListener('click', () => modal.classList.remove('open'));
-            modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+            function closePreview() {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+                if (pageOverflow !== null) {
+                    document.documentElement.style.overflow = pageOverflow[0];
+                    document.body.style.overflow = pageOverflow[1];
+                    pageOverflow = null;
+                }
+                returnFocus?.focus();
+            }
+            document.getElementById('closeModal').addEventListener('click', closePreview);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closePreview(); });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal.classList.contains('open')) closePreview();
+                if (e.key !== 'Tab' || !modal.classList.contains('open')) return;
+                const controls = [...modal.querySelectorAll('button:not([disabled])')];
+                const first = controls[0];
+                const last = controls[controls.length - 1];
+                if (e.shiftKey && document.activeElement === first) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            });
+
+            document.getElementById('company_name').addEventListener('input', () => {
+                if (!modal.classList.contains('open')) return;
+                clearTimeout(previewTimer);
+                previewTimer = setTimeout(renderModal, 350);
+            });
 
             updateSummary();
         })();
