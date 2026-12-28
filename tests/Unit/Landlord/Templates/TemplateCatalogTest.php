@@ -10,12 +10,12 @@ use App\Models\TenantTemplatePurchase;
 use App\Models\TenantThemeChangeRequest;
 use Database\Seeders\TemplateSeeder;
 
-test('template seeder catalog defines exactly 15 templates with 5 palettes each (75 total)', function () {
+test('template seeder catalog defines exactly 45 templates with 5 palettes each (225 total)', function () {
     $seeder = new TemplateSeeder();
     $ref = new ReflectionMethod($seeder, 'catalog');
     $catalog = $ref->invoke($seeder);
 
-    expect($catalog)->toHaveCount(15);
+    expect($catalog)->toHaveCount(45);
 
     $requiredTokens = [
         '--t-bg',
@@ -49,8 +49,9 @@ test('template seeder catalog defines exactly 15 templates with 5 palettes each 
         expect($entry['font_display'])->not->toBeEmpty();
         expect($entry['font_body'])->not->toBeEmpty();
         expect($entry['google_fonts_url'])->toStartWith('https://fonts.googleapis.com/');
-        expect($entry['layout_type'])->toBeIn(['topbar', 'sidebar', 'bento', 'table', 'terminal']);
+        expect($entry['layout_type'])->toBeIn(['topbar', 'sidebar', 'bento', 'table', 'terminal', 'stage', 'split']);
         expect($entry['color_mode'])->toBeIn(['dark', 'light']);
+        expect($entry['is_paid'] ?? false)->toBeFalse();
         expect($entry['palettes'])->toHaveCount(5);
 
         $palSlugs = [];
@@ -68,7 +69,7 @@ test('template seeder catalog defines exactly 15 templates with 5 palettes each 
         }
     }
 
-    expect($paletteCount)->toBe(75);
+    expect($paletteCount)->toBe(225);
 });
 
 test('tenant custom columns include template and branding columns', function () {

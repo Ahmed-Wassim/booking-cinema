@@ -867,8 +867,10 @@
                             <button type="button" class="filter-btn" data-filter="topbar">Top-bar</button>
                             <button type="button" class="filter-btn" data-filter="sidebar">Sidebar</button>
                             <button type="button" class="filter-btn" data-filter="bento">Bento</button>
-                            <button type="button" class="filter-btn" data-filter="table">Swiss Table</button>
+                            <button type="button" class="filter-btn" data-filter="table">Table</button>
                             <button type="button" class="filter-btn" data-filter="terminal">Terminal</button>
+                            <button type="button" class="filter-btn" data-filter="stage">Stage</button>
+                            <button type="button" class="filter-btn" data-filter="split">Split</button>
                         </div>
 
                         <div class="tpl-grid" id="templateGrid">
