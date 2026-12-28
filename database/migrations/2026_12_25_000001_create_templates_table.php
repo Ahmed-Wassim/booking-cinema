@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('name');
             $table->text('description')->nullable();
-            $table->string('layout_type', 32)->default('topbar'); // topbar, sidebar, bento, table, terminal
+            $table->string('layout_type', 32)->default('topbar'); // topbar, sidebar, bento, table, terminal, stage, split
             $table->string('font_display', 100);
             $table->string('font_body', 100);
             $table->text('google_fonts_url');
