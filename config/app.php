@@ -65,6 +65,7 @@ return [
     */
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3001'),
+    'registration_preview_url' => env('REGISTRATION_PREVIEW_URL', env('FRONTEND_URL', 'http://localhost:3001')),
 
     /*
     |--------------------------------------------------------------------------
