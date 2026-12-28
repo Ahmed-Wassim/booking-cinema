@@ -115,7 +115,7 @@
             <a href="{{ route('landing') }}" class="{{ request()->routeIs('landing') ? 'active' : '' }}">Home</a>
             <a href="{{ route('landing.features') }}" class="{{ request()->routeIs('landing.features') ? 'active' : '' }}">Features</a>
             <a href="{{ route('landing.pricing') }}" class="{{ request()->routeIs('landing.pricing') ? 'active' : '' }}">Pricing</a>
-            <a href="{{ route('landlord.login') }}">Sign in</a>
+            <a href="{{ route('landlord.login') }}">Staff login</a>
             <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle dark mode">
                 <span id="themeIcon">☾</span>
             </button>
