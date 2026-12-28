@@ -86,6 +86,7 @@ Route::middleware([
         // Appearance & Theme Change Requests
         Route::get('appearance', [AppearanceController::class, 'index']);
         Route::get('appearance/templates', [AppearanceController::class, 'templates']);
+        Route::put('appearance/content', [AppearanceController::class, 'updateContent']);
         Route::post('appearance/change-requests', [AppearanceController::class, 'store']);
         Route::delete('appearance/change-requests/{id}', [AppearanceController::class, 'destroy']);
     });

@@ -14,6 +14,7 @@ class ThemeResource extends JsonResource
         return [
             'tenant_id' => $this->id,
             'cinema_name' => $this->displayName(),
+            'content' => $this->site_content ?? [],
             'template' => new TemplateResource($this->whenLoaded('template')),
             'palette' => new TemplatePaletteResource($this->whenLoaded('palette')),
         ];
