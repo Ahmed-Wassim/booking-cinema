@@ -10,12 +10,12 @@ use App\Models\TenantTemplatePurchase;
 use App\Models\TenantThemeChangeRequest;
 use Database\Seeders\TemplateSeeder;
 
-test('template seeder catalog defines exactly 45 templates with 5 palettes each (225 total)', function () {
+test('template seeder catalog defines exactly 75 templates with 5 palettes each (375 total)', function () {
     $seeder = new TemplateSeeder();
     $ref = new ReflectionMethod($seeder, 'catalog');
     $catalog = $ref->invoke($seeder);
 
-    expect($catalog)->toHaveCount(45);
+    expect($catalog)->toHaveCount(75);
 
     $requiredTokens = [
         '--t-bg',
@@ -69,7 +69,7 @@ test('template seeder catalog defines exactly 45 templates with 5 palettes each 
         }
     }
 
-    expect($paletteCount)->toBe(225);
+    expect($paletteCount)->toBe(375);
 });
 
 test('tenant custom columns include template and branding columns', function () {

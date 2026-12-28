@@ -5,7 +5,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h1 class="h3 mb-1 text-gray-800">Design Templates</h1>
-                <p class="text-muted mb-0">Manage the 45 cinema storefront &amp; dashboard templates, their 5 color palettes, and future paid pricing.</p>
+                <p class="text-muted mb-0">Manage the 75 cinema storefront &amp; dashboard templates, their 5 color palettes, and future paid pricing.</p>
             </div>
         </div>
 
