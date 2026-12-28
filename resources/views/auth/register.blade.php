@@ -1171,7 +1171,7 @@
                 const encodedTheme = btoa(String.fromCharCode(...bytes))
                     .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
                 const params = new URLSearchParams({ theme: encodedTheme, view: modalMode });
-                const nextSrc = `${@json(rtrim(config('app.frontend_url'), '/'))}/registration-preview?${params}`;
+                const nextSrc = `${@json(rtrim(config('app.registration_preview_url'), '/'))}/registration-preview?${params}`;
                 if (previewFrame.src !== nextSrc) {
                     previewCanvas.classList.add('is-loading');
                     previewFrame.src = nextSrc;
