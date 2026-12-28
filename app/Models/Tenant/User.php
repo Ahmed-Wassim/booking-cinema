@@ -103,6 +103,7 @@ class User extends Authenticatable implements JWTSubject
 
         if ($this->hasRole('admin') || $this->hasRole('super-admin')) {
             $abilities[] = 'payment-settings-manage';
+            $abilities[] = 'website-content-manage';
         }
 
         return $abilities;

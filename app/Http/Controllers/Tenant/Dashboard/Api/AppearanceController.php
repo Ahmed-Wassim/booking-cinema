@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Tenant\Dashboard\Api;
 use App\Domain\Tenant\Dashboard\Api\Appearance\Services\Interfaces\IAppearanceService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\Dashboard\Api\StoreThemeChangeRequest;
+use App\Http\Requests\Tenant\Dashboard\Api\UpdateWebsiteContentRequest;
 use App\Http\Resources\Tenant\Shared\TemplateResource;
 use App\Http\Resources\Tenant\Shared\ThemeChangeRequestResource;
 use App\Http\Resources\Tenant\Shared\ThemeResource;
@@ -48,6 +49,20 @@ class AppearanceController extends Controller
         $request->attributes->set('unlocked_template_ids', $data['unlocked_template_ids']);
 
         return TemplateResource::collection($data['templates']);
+    }
+
+    public function updateContent(UpdateWebsiteContentRequest $request): JsonResponse
+    {
+        /** @var Tenant $tenant */
+        $tenant = tenant();
+        $data = $request->validated();
+        $content = array_filter($data['content'], fn ($value) => filled($value));
+
+        $tenant->company_name = $data['cinema_name'];
+        $tenant->site_content = $content;
+        $tenant->save();
+
+        return response()->json(['message' => 'Website content saved.']);
     }
 
     public function store(StoreThemeChangeRequest $request): JsonResponse|ThemeChangeRequestResource
