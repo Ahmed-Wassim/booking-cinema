@@ -651,6 +651,10 @@ Configured in `bootstrap/app.php`:
 - `SyncMoviesJob` every six hours
 - `ReleaseReservedSeatsJob` every minute
 
+### Production image workflow
+
+The GitHub Actions workflow builds the production images for pull requests. After a change is merged into `main`, it publishes the PHP and web images to GHCR tagged with the triggering commit SHA. Deployment to the server is a separate step.
+
 ## Local Setup
 
 ### Prerequisites
