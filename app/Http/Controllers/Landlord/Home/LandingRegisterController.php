@@ -31,6 +31,10 @@ class LandingRegisterController extends Controller
 
         $request->session()->put('selected_plan_id', $request->integer('plan_id') ?: null);
 
-        return redirect()->route('payment.plans')->with('success', 'Registration submitted. Please select a plan and complete payment to activate your cinema!');
+        $message = $registrationRequest->wasRecentlyCreated
+            ? 'Registration submitted. Please select a plan and complete payment to activate your cinema!'
+            : 'Resumed your unfinished registration. Please select a plan and complete payment to activate your cinema!';
+
+        return redirect()->route('payment.plans')->with('success', $message);
     }
 }
